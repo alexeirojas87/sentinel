@@ -38,3 +38,7 @@ L2 (usuario, 2026-12-16): "No me gusta el munnequito que estas sacando, te voy a
 
 - S6 — Reemplazar el muñequito por el "Dron centinela" del zip: clips H.264 560×560 24fps de 4s en bucle, solo el estado activo; pausa al ocultarse; Reduce Motion → fotograma fijo; prioridad térmica sobre carga sostenida sin alternar por picos; conservar lectura numérica y texto accesible de estado.
 - T6 — `DroneStateMachine` (SentinelCore, testeable) + `DroneView`/`DronePlayerView` (AVQueuePlayer + AVPlayerLooper) + assets en bundle (`Bundle.module`, `.process("Resources")`) + posters para Reduce Motion + panel 196×232 / 380×660. `inline` · ✅ · 15 tests verdes; `--check-resources` OK; app corre ~1% CPU con el clip en loop.
+
+L2b (usuario, 2026-12-16): "pero no tiene animacion, solo estas mostrando una imagen fija, esto es un munneco animado"
+
+- Bug: el observer de `NSWindow.didChangeOcclusionStateNotification` reaccionaba a CUALQUIER ventana y pausaba el player al primer cambio de oclusión ajeno; quedaba congelado en el primer frame. Fix: filtrar `window === container.window`. Verificado con `TEMPSENTINEL_DEBUG=1`: tcs=2 (playing), time avanza 2.02s, layer 176×176, ready=true.

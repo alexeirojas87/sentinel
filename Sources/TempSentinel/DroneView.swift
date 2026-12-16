@@ -112,6 +112,14 @@ struct DronePlayerView: NSViewRepresentable {
         private var visible = true
         private var observers: [NSObjectProtocol] = []
 
+        private static let debugEnabled = ProcessInfo.processInfo.environment["TEMPSENTINEL_DEBUG"] == "1"
+        private func log(_ message: String) {
+            guard Self.debugEnabled else { return }
+            if let data = "[drone] \(message)\n".data(using: .utf8) {
+                FileHandle.standardError.write(data)
+            }
+        }
+
         func attach(container: PlayerContainerView) {
             self.container = container
             container.wantsLayer = true
@@ -133,14 +141,19 @@ struct DronePlayerView: NSViewRepresentable {
                 self?.setVisible(true)
             })
             observers.append(center.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: nil, queue: .main) { [weak self] note in
-                guard let window = note.object as? NSWindow else { return }
-                self?.setVisible(window.occlusionState.contains(.visible))
+                guard let self, let window = note.object as? NSWindow else { return }
+                guard let container = self.container, window === container.window else { return }
+                self.setVisible(window.occlusionState.contains(.visible))
             })
+            log("attached layer bounds=\(container.bounds)")
         }
 
         func setState(_ state: DroneState) {
             current = state
-            guard let container, let layer = container.playerLayer else { return }
+            guard let container, let layer = container.playerLayer else {
+                log("setState(\(state.rawValue)) but no container/layer yet")
+                return
+            }
             let player = player(for: state)
             if layer.player !== player {
                 layer.player?.pause()
@@ -151,6 +164,15 @@ struct DronePlayerView: NSViewRepresentable {
                 player.play()
             }
             container.needsLayout = true
+            let item = player.currentItem
+            log("setState(\(state.rawValue)) visible=\(visible) tcs=\(player.timeControlStatus.rawValue) itemStatus=\(item?.status.rawValue ?? -1) error=\(String(describing: item?.error)) bounds=\(container.bounds)")
+            if Self.debugEnabled {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self, weak player, weak layer] in
+                    guard let self, let player, let layer else { return }
+                    let windowInfo = container.window.map { "winOccl=\($0.occlusionState.contains(.visible))" } ?? "noWindow"
+                    self.log("2s later tcs=\(player.timeControlStatus.rawValue) time=\(String(format: "%.2f", player.currentTime().seconds)) rate=\(player.rate) ready=\(layer.isReadyForDisplay) layerBounds=\(layer.bounds) \(windowInfo) reduceMotion=\(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)")
+                }
+            }
         }
 
         private func player(for state: DroneState) -> AVQueuePlayer {
@@ -162,12 +184,16 @@ struct DronePlayerView: NSViewRepresentable {
                 let item = AVPlayerItem(url: url)
                 let looper = AVPlayerLooper(player: player, templateItem: item)
                 loopers[state] = looper
+                log("created player for \(state.rawValue) url=\(url.lastPathComponent)")
+            } else {
+                log("MISSING url for \(state.rawValue)")
             }
             players[state] = player
             return player
         }
 
         func setVisible(_ isVisible: Bool) {
+            guard visible != isVisible else { return }
             visible = isVisible
             let player = players[current]
             if isVisible {
@@ -175,6 +201,7 @@ struct DronePlayerView: NSViewRepresentable {
             } else {
                 player?.pause()
             }
+            log("setVisible(\(isVisible)) state=\(current.rawValue)")
         }
 
         func teardown() {
