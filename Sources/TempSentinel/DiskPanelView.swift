@@ -82,9 +82,6 @@ struct DiskPanelView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
                 .truncationMode(.middle)
-            Text("El dron con espejuelos se queda hasta que termine el análisis.")
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
         }
         .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
