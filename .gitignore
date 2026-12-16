@@ -1,0 +1,5 @@
+.build/
+*.xcodeproj
+TempSentinel.app/
+.DS_Store
+tilde/
