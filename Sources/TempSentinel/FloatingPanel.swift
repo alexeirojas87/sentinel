@@ -63,6 +63,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { [weak self] state in self?.menuBarDrone.setState(state) }
             .store(in: &cancellables)
 
+        model.$peakTemp
+            .combineLatest(model.$readingOK)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] peak, ok in self?.menuBarDrone.setTemperature(readingOK: ok, peak: peak) }
+            .store(in: &cancellables)
+
         let center = NotificationCenter.default
         notificationObservers.append(center.addObserver(forName: .droneDockRequested, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.dock() }

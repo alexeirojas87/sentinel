@@ -10,12 +10,13 @@ final class MenuBarDrone: NSObject {
     private var index = 0
     private var timer: Timer?
     private var animating = false
+    private var temperatureText = "--°"
 
     var onTogglePanel: (() -> Void)?
     var onQuit: (() -> Void)?
 
     override init() {
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         super.init()
 
         for droneState in [DroneState.normal, .carga, .calor] {
@@ -27,9 +28,16 @@ final class MenuBarDrone: NSObject {
             button.action = #selector(clicked(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
             button.imageScaling = .scaleProportionallyUpOrDown
-            button.imagePosition = .imageOnly
+            button.imagePosition = .imageLeft
+            button.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
             button.toolTip = "TempSentinel — clic para mostrar/ocultar el dron"
         }
+        render()
+    }
+
+    /// Shows the current temperature next to the drone in the menu bar.
+    func setTemperature(readingOK: Bool, peak: Double) {
+        temperatureText = readingOK ? "\(Int(peak.rounded()))°" : "--°"
         render()
     }
 
@@ -76,11 +84,16 @@ final class MenuBarDrone: NSObject {
     }
 
     private func render() {
+        guard let button = statusItem.button else { return }
         let list = frames[state] ?? []
-        guard !list.isEmpty, let button = statusItem.button else { return }
-        let image = list[index % list.count]
-        image.size = NSSize(width: 22, height: 22)
-        button.image = image
+        if !list.isEmpty {
+            let image = list[index % list.count]
+            // Cropped tight to the drone and slightly taller than the bar so it reads clearly.
+            let side = NSStatusBar.system.thickness + 2
+            image.size = NSSize(width: side, height: side)
+            button.image = image
+        }
+        button.title = " \(temperatureText)"
     }
 
     @objc private func clicked(_ sender: Any?) {
