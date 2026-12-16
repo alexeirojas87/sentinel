@@ -48,3 +48,10 @@ L3 (usuario, 2026-12-16): "solo que no me gusta el fondo y el recuadro que englo
 - S7 — Sin fondo ni recuadro: solo el dron. Se modificó `Dron.cpp` → `DronAlpha.cpp` para renderizar RGBA (alfa=1 en impactos del dron, 0 en fondo/piso) y se generaron 3 clips ProRes 4444 con alfa (360×360, yuva444p10le, 96 frames, ~10MB c/u) + posters PNG con alfa. `DroneView` ya no tiene clipShape/overlay/shadow; `AVPlayerLayer.videoGravity = .resizeAspect` sobre fondo transparente.
 - S8 — Hide → barra de menús animada y clic para volver: `MenuBarDrone` (NSStatusItem con 50 frames alfa 44px a 12 fps por estado, 22pt); clic izq. togglea panel (oculto → anima en la barra; visible → frame fijo), clic der. menú; clic derecho del dron flotante → "Ocultar en la barra de menús".
 - T7 — `DronAlpha.cpp` + assets (3 `.mov`, posters, 150 frames `bar-*.png`) + `MenuBarDrone.swift` + AppDelegate/DroneView/panel 212×236. `inline` · ✅ · `--check-resources` OK (3 videos, posters, 50 frames por estado); app ~1.1% CPU; log del player: itemStatus=1, player reproduce.
+
+L4 (usuario, 2026-12-16): "cuando cambia de animaciones, puede haber delay entre una y otra y se pierde el dron, se desaparece ... se cambia de posicion el dron, se corre mas para la derecha o mas a la izquierda ... los contornos del dron estan como pixelados un poco"
+
+- Fix parpadeo/delay: 3 players pre-creados al attach; KVO de `status` → preroll warm-up; en el cambio se mantiene el clip viejo visible mientras el nuevo hace `seek(.zero)` + `preroll`, y recién se intercambia el `layer.player` (commitSwitch + fallback 0.3s).
+- Fix desplazamiento: siempre `seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)` en cada cambio (antes al volver a un player ya usado reanudaba a mitad de loop, con pose/desplazamiento distinto); el pose t=0 queda centrado y alineado.
+- Fix bordes pixelados: `DronAA.cpp` con supersampling 3×3 y salida 480×480 (antes 360 con alfa binario), ProRes 4444 alfa; posters y frames de barra regenerados (crop 404×404 → 72px).
+- T8 — Render AA + RAMS + assets + Coordinator preload/switch. `inline` · ✅ · log: `switched state=carga prerolt=true`, sin crash; 15/15 tests.

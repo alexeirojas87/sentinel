@@ -79,7 +79,7 @@ enum DroneAssets {
         return NSImage(contentsOf: url)
     }
 
-    /// 44px alpha frames (12 fps) used for the animated menu bar drone.
+    /// 72px alpha frames (12 fps) used for the animated menu bar drone.
     static func barFrames(for state: DroneState) -> [NSImage] {
         var images: [NSImage] = []
         for index in 0..<60 {
@@ -117,9 +117,11 @@ struct DronePlayerView: NSViewRepresentable {
         private weak var container: PlayerContainerView?
         private var players: [DroneState: AVQueuePlayer] = [:]
         private var loopers: [DroneState: AVPlayerLooper] = [:]
-        private var current: DroneState = .normal
+        private var current: DroneState?
         private var visible = true
         private var observers: [NSObjectProtocol] = []
+        private var statusObservations: [DroneState: NSKeyValueObservation] = [:]
+        private var switchGeneration = 0
 
         private static let debugEnabled = ProcessInfo.processInfo.environment["TEMPSENTINEL_DEBUG"] == "1"
         private func log(_ message: String) {
@@ -155,27 +157,109 @@ struct DronePlayerView: NSViewRepresentable {
                 guard let container = self.container, window === container.window else { return }
                 self.setVisible(window.occlusionState.contains(.visible))
             })
-            log("attached layer bounds=\(container.bounds)")
+
+            // Pre-create every state so switching clips never waits on loading.
+            // Each player pre-rolls itself once its status becomes readyToPlay.
+            for state in [DroneState.normal, .carga, .calor] {
+                _ = player(for: state)
+            }
+            log("attached layer bounds=\(container.bounds) players=\(players.count)")
         }
 
         func setState(_ state: DroneState) {
-            current = state
             guard let container, let layer = container.playerLayer else {
                 log("setState(\(state.rawValue)) but no container/layer yet")
                 return
             }
             let player = player(for: state)
-            if layer.player !== player {
-                layer.player?.pause()
-                layer.player = player
-                player.seek(to: .zero)
-                if visible { player.play() } else { player.pause() }
-            } else if visible && player.timeControlStatus != .playing {
-                player.play()
+
+            // Same state: never restart, just make sure it plays if it should.
+            if current == state {
+                if visible && player.timeControlStatus == .paused {
+                    player.playImmediately(atRate: 1.0)
+                }
+                return
             }
-            container.needsLayout = true
-            let item = player.currentItem
-            log("setState(\(state.rawValue)) visible=\(visible) tcs=\(player.timeControlStatus.rawValue) itemStatus=\(item?.status.rawValue ?? -1) error=\(String(describing: item?.error)) bounds=\(container.bounds)")
+
+            let previous = current
+            current = state
+            switchGeneration += 1
+            let generation = switchGeneration
+
+            // Always restart from frame 0 so the drone starts from the same
+            // pose/position every time a state becomes active.
+            player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
+
+            // First presentation: nothing is on screen yet, assign directly.
+            if previous == nil || layer.player == nil {
+                layer.player = player
+                container.needsLayout = true
+                if visible { player.playImmediately(atRate: 1.0) }
+                log("initial state=\(state.rawValue) tcs=\(player.timeControlStatus.rawValue)")
+                return
+            }
+
+            let oldPlayer = players[previous!]
+
+            // Keep the old clip on screen while the new one pre-rolls, so there
+            // is never a blank frame; swap as soon as the new player is ready.
+            if player.status == .readyToPlay {
+                player.preroll(atRate: 1.0) { [weak self, weak layer] finished in
+                    DispatchQueue.main.async {
+                        self?.commitSwitch(
+                            to: state,
+                            player: player,
+                            oldPlayer: oldPlayer,
+                            layer: layer,
+                            generation: generation,
+                            finished: finished
+                        )
+                    }
+                }
+                // Safety net: never leave the old state on screen if preroll hangs.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self, weak layer] in
+                    self?.commitSwitch(
+                        to: state,
+                        player: player,
+                        oldPlayer: oldPlayer,
+                        layer: layer,
+                        generation: generation,
+                        finished: false
+                    )
+                }
+            } else {
+                // Not ready yet: swap immediately and let AVPlayer start when it can.
+                commitSwitch(
+                    to: state,
+                    player: player,
+                    oldPlayer: oldPlayer,
+                    layer: layer,
+                    generation: generation,
+                    finished: false
+                )
+            }
+            log("switch requested state=\(state.rawValue) visible=\(visible)")
+        }
+
+        private func commitSwitch(
+            to state: DroneState,
+            player: AVQueuePlayer,
+            oldPlayer: AVQueuePlayer?,
+            layer: AVPlayerLayer?,
+            generation: Int,
+            finished: Bool
+        ) {
+            guard let layer, generation == switchGeneration, current == state, layer.player !== player else { return }
+            oldPlayer?.pause()
+            layer.player = player
+            if visible {
+                if finished {
+                    player.playImmediately(atRate: 1.0)
+                } else {
+                    player.play()
+                }
+            }
+            log("switched state=\(state.rawValue) prerolt=\(finished) tcs=\(player.timeControlStatus.rawValue)")
         }
 
         private func player(for state: DroneState) -> AVQueuePlayer {
@@ -187,6 +271,15 @@ struct DronePlayerView: NSViewRepresentable {
                 let item = AVPlayerItem(url: url)
                 let looper = AVPlayerLooper(player: player, templateItem: item)
                 loopers[state] = looper
+                // Warm up once the player is ready so the next switch has decoded frames.
+                let observation = player.observe(\.status, options: [.new]) { [weak self] observed, _ in
+                    guard observed.status == .readyToPlay else { return }
+                    DispatchQueue.main.async {
+                        guard let self, let existing = self.players[state], existing === observed else { return }
+                        existing.preroll(atRate: 1.0) { _ in }
+                    }
+                }
+                statusObservations[state] = observation
                 log("created player for \(state.rawValue) url=\(url.lastPathComponent)")
             } else {
                 log("MISSING url for \(state.rawValue)")
@@ -198,18 +291,21 @@ struct DronePlayerView: NSViewRepresentable {
         func setVisible(_ isVisible: Bool) {
             guard visible != isVisible else { return }
             visible = isVisible
-            let player = players[current]
+            let player = current.flatMap { players[$0] }
             if isVisible {
-                player?.play()
+                player?.playImmediately(atRate: 1.0)
             } else {
                 player?.pause()
             }
-            log("setVisible(\(isVisible)) state=\(current.rawValue)")
+            log("setVisible(\(isVisible)) state=\(current?.rawValue ?? "none")")
         }
 
         func teardown() {
+            switchGeneration += 1
             for observer in observers { NotificationCenter.default.removeObserver(observer) }
             observers.removeAll()
+            for observation in statusObservations.values { observation.invalidate() }
+            statusObservations.removeAll()
             for (_, player) in players { player.pause() }
             loopers.removeAll()
             players.removeAll()
