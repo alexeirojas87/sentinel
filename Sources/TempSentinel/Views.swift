@@ -173,6 +173,18 @@ struct FindingRow: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if !finding.originLines.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(Array(finding.originLines.enumerated()), id: \.offset) { _, line in
+                        Text("↳ \(line)")
+                            .font(.system(size: 10))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
             HStack(spacing: 6) {
                 ForEach(Array(finding.actions.enumerated()), id: \.offset) { _, action in
                     Button(action.title) { onAction(action) }

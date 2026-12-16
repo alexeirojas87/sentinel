@@ -9,19 +9,23 @@ func runOnce() {
     } else {
         print("No pude leer sensores SMC.")
     }
-    let procs = ProcessSampler.sample(limit: 8)
+    let all = ProcessSampler.snapshot()
     print("\nTop CPU:")
-    for p in procs {
+    for p in all.prefix(8) {
         print(String(format: "  %5d  %5.1f%%  %-10@  %@", p.pid, p.cpu, ProcessSampler.formatElapsed(p.elapsed) as NSString, p.command.prefix(90) as NSString))
     }
     let matches = MCPConfigScanner.scan()
-    let findings = DiagnosisEngine.diagnose(processes: ProcessSampler.sample(limit: 40), mcpMatches: matches)
+    let graph = ProcessGraph(all)
+    let findings = DiagnosisEngine.diagnose(processes: Array(all.prefix(40)), mcpMatches: matches, graph: graph)
     print("\nDiagnóstico:")
     if findings.isEmpty {
         print("  (nada que destacar)")
     }
     for f in findings {
         print(String(format: "  [%.0f%%] %@ — %@", f.impactCPU, f.title, f.detail))
+        for origin in f.originLines {
+            print("      ↳ \(origin)")
+        }
         for a in f.actions {
             print("      · \(a.title): \(a.detail)")
         }

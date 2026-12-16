@@ -46,6 +46,8 @@ public struct Finding: Equatable, Sendable {
     public let impactCPU: Double
     public let processes: [ProcessSample]
     public let actions: [RemediationAction]
+    /// "Who launched this" lines, one per process, resolved from the process tree.
+    public let originLines: [String]
 
     public init(
         kind: FindingKind,
@@ -53,7 +55,8 @@ public struct Finding: Equatable, Sendable {
         detail: String,
         impactCPU: Double,
         processes: [ProcessSample],
-        actions: [RemediationAction]
+        actions: [RemediationAction],
+        originLines: [String] = []
     ) {
         self.kind = kind
         self.title = title
@@ -61,6 +64,7 @@ public struct Finding: Equatable, Sendable {
         self.impactCPU = impactCPU
         self.processes = processes
         self.actions = actions
+        self.originLines = originLines
     }
 }
 
@@ -111,10 +115,15 @@ public enum DiagnosisEngine {
         processes: [ProcessSample],
         mcpMatches: [MCPServerMatch],
         cpuThreshold: Double = 20,
-        mcpCpuThreshold: Double = 10
+        mcpCpuThreshold: Double = 10,
+        graph: ProcessGraph? = nil
     ) -> [Finding] {
         var findings: [Finding] = []
         var handledPIDs = Set<Int32>()
+        func origins(for samples: [ProcessSample], limit: Int = 3) -> [String] {
+            guard let graph else { return [] }
+            return samples.prefix(limit).map { graph.originLine(for: $0) }
+        }
 
         // 1. MCP servers: leaked or busy-looping ones are the classic culprit.
         for sample in processes where sample.cpu >= mcpCpuThreshold && isMCPProcess(sample) {
@@ -152,7 +161,8 @@ public enum DiagnosisEngine {
                 detail: "\(sample.executableName) (PID \(sample.pid)) está al \(String(format: "%.0f", sample.cpu))% de CPU desde hace \(uptime) usando \(package). Un servidor MCP no debería consumir CPU en reposo: probablemente quedó huérfano de una sesión cerrada.",
                 impactCPU: sample.cpu,
                 processes: [sample],
-                actions: actions
+                actions: actions,
+                originLines: origins(for: [sample])
             ))
         }
 
@@ -173,7 +183,8 @@ public enum DiagnosisEngine {
                         detail: "Puede reiniciarse después; Photos volverá a analizar más tarde.",
                         pid: sample.pid
                     ),
-                ]
+                ],
+                originLines: origins(for: [sample])
             ))
         }
 
@@ -189,7 +200,8 @@ public enum DiagnosisEngine {
                 actions: [
                     RemediationAction(kind: .wait, title: "Dejar que termine", detail: "Ignorar por ahora.", pid: sample.pid),
                     RemediationAction(kind: .killProcess, title: "Cerrar el proceso de la VM", detail: "Corta la VM de golpe; guardá lo que estés haciendo adentro.", pid: sample.pid),
-                ]
+                ],
+                originLines: origins(for: [sample])
             ))
         }
 
@@ -210,7 +222,8 @@ public enum DiagnosisEngine {
                         pid: sample.pid
                     ),
                     RemediationAction(kind: .wait, title: "Ignorar", detail: "Dejarlo corriendo.", pid: sample.pid),
-                ]
+                ],
+                originLines: origins(for: [sample])
             ))
         }
 
@@ -239,7 +252,8 @@ public enum DiagnosisEngine {
                 detail: "\(sorted.count == 1 ? "Este proceso usa" : "Estos \(sorted.count) procesos usan") \(String(format: "%.0f", total))% de CPU (\(top)).",
                 impactCPU: total,
                 processes: sorted,
-                actions: actions
+                actions: actions,
+                originLines: origins(for: sorted)
             ))
         }
 

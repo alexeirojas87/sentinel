@@ -67,3 +67,8 @@ L6 (usuario, 2026-12-16): "no ... mira este video para qeu veas como se sigue mo
 
 - Diagnóstico con la grabación: el dron salta ~168pt en horizontal exactamente al abrir/cerrarse la tarjeta (alarma rojo→naranja). Causa: `NSHostingView` de macOS 26 auto-redimensiona la ventana cuando cambia el frame SwiftUI (380×660 ↔ 212×236) anclando arriba-izquierda; cuando corría nuestro `resize()` ya veía el frame cambiado, así que el anclaje a la derecha no se aplicaba y el dron (alineado derecha) se corría.
 - Fix: `hosting.sizingOptions = []` en AppDelegate; ahora la ventana solo la dimensiona `resize()` anclando el borde superior derecho. Verificado por log: collapsed `containerScreen.x=-216` == expanded `containerScreen.x=-216` (antes cambiaba 12→180), top y constante.
+
+L7 (usuario, 2026-12-16): "quiero mas detalles cuando me muestra los procesos que estan consumiendo mucho, quiero saber quien genera esos procesos, por ejemplo, antes me dijo que dotnet consumiea mucho, pero no se que app me genera ese proceso"
+
+- S9 — Cada hallazgo muestra quién generó el proceso: `ProcessSample` ahora incluye `ppid` (`ps -Ao pid,ppid,%cpu,etime,command`); `ProcessGraph` (nuevo) resuelve padre/cadena hasta launchd y detecta la app `.app` dueña entre los ancestros; `Finding.originLines` se muestra debajo del detalle en la tarjeta y en `--once`.
+- T10 — ProcessGraph + parser con ppid + UI origins + tests (18 verdes). `inline` · ✅ · `--once` real: "Lo generó Orca Agents: pi (PID 59094) ← node ← zsh ← login ← Orca Agents (PID 3357) ← launchd (PID 1)".

@@ -50,23 +50,26 @@ final class SentinelModel: ObservableObject {
         updateAlarmState()
         ticksSinceDiagnosis += 1
 
-        // Sample processes every tick: the top consumer feeds the sustained-load
-        // state of the drone, and the full snapshot serves the diagnosis.
-        let processes = ProcessSampler.sample(limit: 40)
-        let peakProcessCPU = processes.first?.cpu ?? 0
+        // Sample the process table every tick: the top consumer feeds the
+        // sustained-load state of the drone, and the full tree (not just the
+        // top list) lets the diagnosis explain who launched each process.
+        let allProcesses = ProcessSampler.snapshot()
+        let peakProcessCPU = allProcesses.first?.cpu ?? 0
         droneMachine.update(loadCPU: peakProcessCPU)
         applyDroneState(droneMachine.state(alarmActive: alarmActive))
 
         if (alarmActive || expanded) && ticksSinceDiagnosis >= 2 {
             ticksSinceDiagnosis = 0
-            applyDiagnosis(processes: processes)
+            applyDiagnosis(allProcesses: allProcesses)
         }
     }
 
-    private func applyDiagnosis(processes: [ProcessSample]) {
+    private func applyDiagnosis(allProcesses: [ProcessSample]) {
         findingsLoading = findings.isEmpty
+        let top = Array(allProcesses.prefix(40))
+        let graph = ProcessGraph(allProcesses)
         let matches = MCPConfigScanner.scan()
-        findings = DiagnosisEngine.diagnose(processes: processes, mcpMatches: matches)
+        findings = DiagnosisEngine.diagnose(processes: top, mcpMatches: matches, graph: graph)
         findingsLoading = false
         ticksSinceDiagnosis = 0
     }
@@ -122,11 +125,11 @@ final class SentinelModel: ObservableObject {
     }
 
     func refreshDiagnosis() {
-        let processes = ProcessSampler.sample(limit: 40)
-        let peakProcessCPU = processes.first?.cpu ?? 0
+        let allProcesses = ProcessSampler.snapshot()
+        let peakProcessCPU = allProcesses.first?.cpu ?? 0
         droneMachine.update(loadCPU: peakProcessCPU)
         applyDroneState(droneMachine.state(alarmActive: alarmActive))
-        applyDiagnosis(processes: processes)
+        applyDiagnosis(allProcesses: allProcesses)
     }
 
     /// Entering the hot state is immediate; every other visual change waits

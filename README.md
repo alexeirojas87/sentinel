@@ -7,7 +7,9 @@ Un agente flotante para macOS que vigila la temperatura del CPU/SoC y te dice qu
 - **Lee la temperatura real** vía AppleSMC (IOKit), sin root, en Apple Silicon.
 - **Dron centinela flotante** sin fondo ni recuadro: clips ProRes 4444 **con canal alfa** (renderizados desde `Dron.cpp` con transparencia), en bucle de 4s para cada estado — `normal.mov` (reposo, cian), `carga.mov` (carga sostenida, ámbar), `calor.mov` (alarma térmica, rojo + gotas). El estado térmico tiene prioridad sobre la carga; la carga sostenida exige 3 muestras seguidas (6s) con un proceso ≥ 50% CPU y baja con 3 muestras ≤ 25% (histéresis, sin parpadeo por picos). Respeta **Reducir movimiento** (fotograma fijo con alfa) y pausa el clip cuando la ventana está oculta. Conserva la temperatura numérica y el texto accesible de estado.
 - **Barra de menús**: el icono de la barra es el mismo dron animado (50 frames alfa a 12 fps por estado). Clic izquierdo en el icono = ocultar el dron flotante (queda animándose en la barra) / clic de nuevo = vuelve a salir; clic derecho = menú (mostrar/ocultar, salir). También se puede ocultar desde el clic derecho del dron flotante ("Ocultar en la barra de menús").
-- **Diagnóstico al abrir/encender**: lista los procesos que más CPU consumen y los clasifica:
+- **Diagnóstico al abrir/encender**: lista los procesos que más CPU consumen, **de dónde salen** y los clasifica:
+  - **Origen**: para cada proceso resuelve el árbol de padres (`pid → ppid`) y muestra la cadena hasta `launchd`, marcando la app `.app` que lo lanzó (ej. `Lo generó Orca Agents: pi (PID 59094) ← node (59093) ← zsh (59079) ← login ← Orca Agents (3357) ← launchd`). Así sabés qué app genera un `dotnet`, un `pi`, un helper, etc.
+  - Clasificación:
   - Servidores MCP colgados (ej. `azmcp` huérfano de `npx` al 99% por días) → ofrece **matar el proceso** y **quitar el bloque `[mcp_servers.<nombre>]`** de los configs de Codex/Orca (con backup `.bak-tempsentinel-<ts>`).
   - `mediaanalysisd` (Photos) → explica que es normal, ofrece esperar o matar.
   - VMs (`com.apple.Virtualization.VirtualMachine`, UTM/QEMU) → ofrecer cerrar.

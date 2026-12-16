@@ -3,14 +3,54 @@ import XCTest
 
 final class DiagnosisTests: XCTestCase {
     func testParsesPSLineWithArguments() {
-        let line = " 1234  86.1 04-04:05:44 /Users/x/.npm/_npx/abc/node_modules/@azure/mcp-darwin-arm64/dist/azmcp server start --namespace monitor --read-only"
+        let line = " 1234  77  86.1 04-04:05:44 /Users/x/.npm/_npx/abc/node_modules/@azure/mcp-darwin-arm64/dist/azmcp server start --namespace monitor --read-only"
         let sample = ProcessSampler.parseLine(line)
         XCTAssertNotNil(sample)
         XCTAssertEqual(sample?.pid, 1234)
+        XCTAssertEqual(sample?.ppid, 77)
         XCTAssertEqual(sample?.cpu ?? 0, 86.1, accuracy: 0.001)
         let expectedElapsed: TimeInterval = 360_344
         XCTAssertEqual(sample?.elapsed, expectedElapsed)
         XCTAssertEqual(sample?.executableName, "azmcp")
+    }
+
+    func testProcessGraphResolvesOwningAppThroughAncestors() {
+        let launchd = ProcessSample(pid: 1, ppid: 0, cpu: 0, elapsed: 500_000, command: "/sbin/launchd")
+        let orca = ProcessSample(pid: 300, ppid: 1, cpu: 9, elapsed: 5_000, command: "/Applications/Orca.app/Contents/MacOS/Orca")
+        let shell = ProcessSample(pid: 500, ppid: 300, cpu: 0, elapsed: 600, command: "/bin/zsh -l")
+        let dotnet = ProcessSample(pid: 942, ppid: 500, cpu: 82, elapsed: 120, command: "/usr/local/share/dotnet/dotnet run --project Api")
+        let graph = ProcessGraph([launchd, orca, shell, dotnet])
+
+        XCTAssertEqual(graph.parent(of: dotnet)?.pid, 500)
+        XCTAssertEqual(graph.owningApp(for: dotnet), "Orca")
+        XCTAssertEqual(graph.ancestry(of: dotnet).map(\.pid), [500, 300, 1])
+        let origin = graph.originLine(for: dotnet)
+        XCTAssertTrue(origin.hasPrefix("Lo generó Orca:"), origin)
+        XCTAssertTrue(origin.contains("dotnet (PID 942)"), origin)
+        XCTAssertTrue(origin.contains("zsh (PID 500)"), origin)
+        XCTAssertTrue(origin.contains("launchd (PID 1)"), origin)
+    }
+
+    func testProcessGraphWithoutAppFallsBackToOriginChain() {
+        let launchd = ProcessSample(pid: 1, ppid: 0, cpu: 0, elapsed: 500_000, command: "/sbin/launchd")
+        let daemon = ProcessSample(pid: 77, ppid: 1, cpu: 50, elapsed: 100, command: "/usr/libexec/diskimagesiod")
+        let graph = ProcessGraph([launchd, daemon])
+        XCTAssertNil(graph.owningApp(for: daemon))
+        let origin = graph.originLine(for: daemon)
+        XCTAssertTrue(origin.hasPrefix("Origen:"), origin)
+        XCTAssertTrue(origin.contains("diskimagesiod (PID 77)"), origin)
+    }
+
+    func testDiagnosisIncludesOriginLinesWhenGraphProvided() {
+        let orca = ProcessSample(pid: 300, ppid: 1, cpu: 1, elapsed: 5000, command: "/Applications/Orca.app/Contents/MacOS/Orca")
+        let shell = ProcessSample(pid: 500, ppid: 300, cpu: 0, elapsed: 600, command: "/bin/zsh -l")
+        let dotnet = ProcessSample(pid: 942, ppid: 500, cpu: 82, elapsed: 120, command: "/usr/local/share/dotnet/dotnet run")
+        let graph = ProcessGraph([orca, shell, dotnet])
+
+        let findings = DiagnosisEngine.diagnose(processes: [dotnet], mcpMatches: [], graph: graph)
+        XCTAssertEqual(findings.count, 1)
+        XCTAssertEqual(findings.first?.originLines.count, 1)
+        XCTAssertTrue(findings.first?.originLines.first?.contains("Lo generó Orca") ?? false)
     }
 
     func testParsesElapsedFormats() {

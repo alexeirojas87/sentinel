@@ -2,12 +2,14 @@ import Foundation
 
 public struct ProcessSample: Equatable, Sendable {
     public let pid: Int32
+    public let ppid: Int32
     public let cpu: Double
     public let elapsed: TimeInterval
     public let command: String
 
-    public init(pid: Int32, cpu: Double, elapsed: TimeInterval, command: String) {
+    public init(pid: Int32, ppid: Int32 = 0, cpu: Double, elapsed: TimeInterval, command: String) {
         self.pid = pid
+        self.ppid = ppid
         self.cpu = cpu
         self.elapsed = elapsed
         self.command = command
@@ -28,18 +30,20 @@ public struct ProcessSample: Equatable, Sendable {
 }
 
 public enum ProcessSampler {
-    /// Runs `ps` and returns processes sorted by CPU usage descending.
+    /// Full process table sorted by CPU descending.
+    public static func snapshot() -> [ProcessSample] {
+        parse(runPS()).sorted { $0.cpu > $1.cpu }
+    }
+
+    /// Top `limit` processes by CPU usage.
     public static func sample(limit: Int = 40) -> [ProcessSample] {
-        let output = runPS()
-        let parsed = parse(output)
-        let sorted = parsed.sorted { $0.cpu > $1.cpu }
-        return Array(sorted.prefix(limit))
+        Array(snapshot().prefix(limit))
     }
 
     public static func runPS() -> String {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/ps")
-        process.arguments = ["-Ao", "pid,%cpu,etime,command"]
+        process.arguments = ["-Ao", "pid,ppid,%cpu,etime,command"]
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
@@ -55,6 +59,7 @@ public enum ProcessSampler {
 
     public static func parse(_ output: String) -> [ProcessSample] {
         var samples: [ProcessSample] = []
+        samples.reserveCapacity(512)
         for rawLine in output.split(separator: "\n", omittingEmptySubsequences: true) {
             if let sample = parseLine(String(rawLine)) {
                 samples.append(sample)
@@ -73,13 +78,14 @@ public enum ProcessSampler {
             return String(token)
         }
         guard let pidText = nextToken(), let pid = Int32(pidText),
+              let ppidText = nextToken(), let ppid = Int32(ppidText),
               let cpuText = nextToken(), let cpu = Double(cpuText),
               let etimeText = nextToken(),
               let elapsed = parseElapsed(etimeText)
         else { return nil }
         let command = rest.drop(while: { $0 == " " || $0 == "\t" }).trimmingCharacters(in: .whitespaces)
         guard !command.isEmpty else { return nil }
-        return ProcessSample(pid: pid, cpu: cpu, elapsed: elapsed, command: command)
+        return ProcessSample(pid: pid, ppid: ppid, cpu: cpu, elapsed: elapsed, command: command)
     }
 
     /// Parses `ps` etime formats: `MM:SS`, `HH:MM:SS`, `D-HH:MM:SS`.
