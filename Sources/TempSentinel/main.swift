@@ -46,6 +46,14 @@ if arguments.contains("--sensors") {
     dumpSensors()
     exit(0)
 }
+if arguments.contains("--check-resources") {
+    for state in [DroneState.normal, .carga, .calor] {
+        let video = DroneAssets.videoURL(for: state)?.path ?? "MISSING"
+        let poster = DroneAssets.poster(for: state) != nil ? "ok" : "MISSING"
+        print("\(state.rawValue): video=\(video) poster=\(poster)")
+    }
+    exit(0)
+}
 
 let app = NSApplication.shared
 let delegate = AppDelegate()

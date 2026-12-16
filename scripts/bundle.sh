@@ -10,6 +10,11 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 cp ".build/release/TempSentinel" "$APP/Contents/MacOS/TempSentinel"
 
+# SwiftPM resource bundle (drone clips + posters) resolved by Bundle.module.
+for RES_BUNDLE in .build/release/*.bundle; do
+    [ -e "$RES_BUNDLE" ] && cp -R "$RES_BUNDLE" "$APP/Contents/Resources/"
+done
+
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

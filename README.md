@@ -5,7 +5,7 @@ Un agente flotante para macOS que vigila la temperatura del CPU/SoC y te dice qu
 ## Qué hace
 
 - **Lee la temperatura real** vía AppleSMC (IOKit), sin root, en Apple Silicon.
-- **Orbe flotante** siempre visible (nivel `statusBar`, aparece en todos los Spaces): verde ≤ 70°C, naranja cerca del umbral, rojo + pulso cuando te pasa de 80°C.
+- **Dron centinela flotante** siempre visible (nivel `statusBar`, aparece en todos los Spaces): clips H.264 560×560 en bucle de 4s para cada estado — `normal.mp4` (reposo, cian), `carga.mp4` (carga sostenida, ámbar), `calor.mp4` (alarma térmica, rojo + gotas). El estado térmico tiene prioridad sobre la carga; la carga sostenida exige 3 muestras seguidas (6s) con un proceso ≥ 50% CPU y baja con 3 muestras ≤ 25% (histéresis, sin parpadeo por picos). Respeta **Reducir movimiento** (fotograma fijo) y pausa el clip cuando la ventana está oculta. Conserva la temperatura numérica y el texto accesible de estado.
 - **Diagnóstico al abrir/encender**: lista los procesos que más CPU consumen y los clasifica:
   - Servidores MCP colgados (ej. `azmcp` huérfano de `npx` al 99% por días) → ofrece **matar el proceso** y **quitar el bloque `[mcp_servers.<nombre>]`** de los configs de Codex/Orca (con backup `.bak-tempsentinel-<ts>`).
   - `mediaanalysisd` (Photos) → explica que es normal, ofrece esperar o matar.

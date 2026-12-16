@@ -15,7 +15,11 @@ let package = Package(
             linkerSettings: [.linkedFramework("IOKit")]
         ),
         .target(name: "SentinelCore", dependencies: ["CSMC"]),
-        .executableTarget(name: "TempSentinel", dependencies: ["SentinelCore"]),
+        .executableTarget(
+            name: "TempSentinel",
+            dependencies: ["SentinelCore"],
+            resources: [.process("Resources")]
+        ),
         .testTarget(name: "SentinelCoreTests", dependencies: ["SentinelCore"]),
     ]
 )

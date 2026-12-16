@@ -12,107 +12,24 @@ struct AgentRootView: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 10) {
-            orbSection
+            DroneView(
+                state: model.droneState,
+                tempText: model.readingOK ? "\(Int(model.peakTemp.rounded()))°C" : "--°C",
+                alarm: model.alarmActive
+            )
             if model.expanded {
                 DiagnosisCardView(model: model)
             }
         }
         .padding(10)
         .frame(
-            width: model.expanded ? 380 : 150,
-            height: model.expanded ? 620 : 190,
+            width: model.expanded ? 380 : 196,
+            height: model.expanded ? 660 : 232,
             alignment: .topTrailing
         )
         .background(Color.clear)
-    }
-
-    private var orbSection: some View {
-        VStack(spacing: 4) {
-            OrbView(
-                temp: model.peakTemp,
-                alarm: model.alarmActive,
-                readingOK: model.readingOK,
-                threshold: model.threshold
-            )
-            .onTapGesture { model.toggleExpanded() }
-            Text(model.readingOK ? "\(Int(model.peakTemp.rounded()))°C" : "--°C")
-                .font(.system(size: 15, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .padding(.horizontal, 10)
-                .padding(.vertical, 2)
-                .background(.ultraThinMaterial, in: Capsule())
-        }
-    }
-}
-
-struct OrbView: View {
-    let temp: Double
-    let alarm: Bool
-    let readingOK: Bool
-    let threshold: Double
-
-    private var color: Color {
-        guard readingOK else { return .gray }
-        if alarm { return .red }
-        if temp >= threshold - 10 { return .orange }
-        return .green
-    }
-
-    var body: some View {
-        // Low-frequency breathing (2 fps) instead of a 60 fps repeatForever animation,
-        // so the alarm state does not itself burn CPU.
-        TimelineView(.periodic(from: .now, by: 0.5)) { context in
-            let phase = context.date.timeIntervalSinceReferenceDate
-                .truncatingRemainder(dividingBy: 1.6) / 1.6
-            let breath = alarm ? 1.0 + 0.045 * (0.5 - 0.5 * cos(2 * .pi * phase)) : 1.0
-            orbCore.scaleEffect(breath)
-        }
-        .help("Temp. máxima \(String(format: "%.1f", temp))°C · clic para abrir/cerrar")
-    }
-
-    private var orbCore: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [color.opacity(0.98), color.opacity(0.72)],
-                        center: .topLeading,
-                        startRadius: 4,
-                        endRadius: 64
-                    )
-                )
-                .frame(width: 96, height: 96)
-                .shadow(color: color.opacity(alarm ? 0.85 : 0.45), radius: alarm ? 16 : 7)
-
-            HStack(spacing: 20) {
-                eye
-                eye
-            }
-            .offset(y: -8)
-
-            if alarm {
-                Ellipse()
-                    .fill(Color.black.opacity(0.8))
-                    .frame(width: 20, height: 16)
-                    .offset(y: 20)
-            } else {
-                Capsule()
-                    .fill(Color.black.opacity(0.7))
-                    .frame(width: 26, height: 4)
-                    .offset(y: 20)
-            }
-        }
-    }
-
-    private var eye: some View {
-        ZStack {
-            Circle()
-                .fill(Color.white)
-                .frame(width: alarm ? 16 : 13, height: alarm ? 16 : 13)
-            Circle()
-                .fill(Color.black)
-                .frame(width: alarm ? 7 : 6, height: alarm ? 7 : 6)
-                .offset(y: alarm ? 0 : 2)
+        .onReceive(NotificationCenter.default.publisher(for: .droneTapped)) { _ in
+            model.toggleExpanded()
         }
     }
 }

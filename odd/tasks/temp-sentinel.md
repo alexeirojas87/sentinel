@@ -33,3 +33,8 @@ L1 (usuario, 2026-12-16): "ok, muevete a la carpeta de proyectos personales y cr
 - Gotcha: animación `repeatForever` con sombra subía el propio agente a ~20% CPU; reemplazada por `TimelineView` a 2 fps → 0.4% en reposo.
 - Gotcha: paths `.app` con espacios rompían el nombre de ejecutable; ahora se usa el nombre del bundle.
 - Verificación en vivo: 89.7°C con el iOS Simulator (`CoreSimulator`) a 121–142% CPU, detectado por el propio agente.
+
+L2 (usuario, 2026-12-16): "No me gusta el munnequito que estas sacando, te voy a enviar ahora unos disennos" + zip `Dron-agente.zip` (Guia.md, Dron.cpp, normal.mp4, carga.mp4, calor.mp4).
+
+- S6 — Reemplazar el muñequito por el "Dron centinela" del zip: clips H.264 560×560 24fps de 4s en bucle, solo el estado activo; pausa al ocultarse; Reduce Motion → fotograma fijo; prioridad térmica sobre carga sostenida sin alternar por picos; conservar lectura numérica y texto accesible de estado.
+- T6 — `DroneStateMachine` (SentinelCore, testeable) + `DroneView`/`DronePlayerView` (AVQueuePlayer + AVPlayerLooper) + assets en bundle (`Bundle.module`, `.process("Resources")`) + posters para Reduce Motion + panel 196×232 / 380×660. `inline` · ✅ · 15 tests verdes; `--check-resources` OK; app corre ~1% CPU con el clip en loop.

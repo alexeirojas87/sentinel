@@ -14,6 +14,7 @@ final class SentinelModel: ObservableObject {
     @Published var findingsLoading = false
     @Published var actionsLog: [String] = []
     @Published var busy = false
+    @Published var droneState: DroneState = .normal
     @Published var threshold: Double {
         didSet { UserDefaults.standard.set(threshold, forKey: "threshold") }
     }
@@ -23,6 +24,7 @@ final class SentinelModel: ObservableObject {
     private var timer: Timer?
     private var ticksSinceDiagnosis = 0
     private var autoExpanded = false
+    private var droneMachine = DroneStateMachine()
 
     init() {
         let saved = UserDefaults.standard.double(forKey: "threshold")
@@ -45,10 +47,26 @@ final class SentinelModel: ObservableObject {
         refreshTemperature()
         updateAlarmState()
         ticksSinceDiagnosis += 1
+
+        // Sample processes every tick: the top consumer feeds the sustained-load
+        // state of the drone, and the full snapshot serves the diagnosis.
+        let processes = ProcessSampler.sample(limit: 40)
+        let peakProcessCPU = processes.first?.cpu ?? 0
+        droneMachine.update(loadCPU: peakProcessCPU)
+        droneState = droneMachine.state(alarmActive: alarmActive)
+
         if (alarmActive || expanded) && ticksSinceDiagnosis >= 2 {
             ticksSinceDiagnosis = 0
-            refreshDiagnosis()
+            applyDiagnosis(processes: processes)
         }
+    }
+
+    private func applyDiagnosis(processes: [ProcessSample]) {
+        findingsLoading = findings.isEmpty
+        let matches = MCPConfigScanner.scan()
+        findings = DiagnosisEngine.diagnose(processes: processes, mcpMatches: matches)
+        findingsLoading = false
+        ticksSinceDiagnosis = 0
     }
 
     private func refreshTemperature() {
@@ -102,13 +120,11 @@ final class SentinelModel: ObservableObject {
     }
 
     func refreshDiagnosis() {
-        findingsLoading = findings.isEmpty
         let processes = ProcessSampler.sample(limit: 40)
-        let matches = MCPConfigScanner.scan()
-        let diagnosed = DiagnosisEngine.diagnose(processes: processes, mcpMatches: matches)
-        findings = diagnosed
-        findingsLoading = false
-        ticksSinceDiagnosis = 0
+        let peakProcessCPU = processes.first?.cpu ?? 0
+        droneMachine.update(loadCPU: peakProcessCPU)
+        droneState = droneMachine.state(alarmActive: alarmActive)
+        applyDiagnosis(processes: processes)
     }
 
     func perform(_ action: RemediationAction) {

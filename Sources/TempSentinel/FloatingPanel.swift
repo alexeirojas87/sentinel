@@ -10,7 +10,7 @@ final class FloatingPanel: NSPanel {
 
     init() {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 150, height: 190),
+            contentRect: NSRect(x: 0, y: 0, width: 196, height: 232),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -58,13 +58,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func placeInitially() {
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let size = NSSize(width: 150, height: 190)
+        let size = NSSize(width: 196, height: 232)
         let origin = NSPoint(x: screen.maxX - size.width - 16, y: screen.maxY - size.height - 16)
         panel.setFrame(NSRect(origin: origin, size: size), display: true)
     }
 
     private func resize(expanded: Bool) {
-        let newSize = NSSize(width: expanded ? 380 : 150, height: expanded ? 620 : 190)
+        let newSize = NSSize(width: expanded ? 380 : 196, height: expanded ? 660 : 232)
         let old = panel.frame
         var origin = NSPoint(x: old.maxX - newSize.width, y: old.maxY - newSize.height)
         let screen = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? old
