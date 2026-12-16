@@ -3,9 +3,9 @@ import AVFoundation
 import SentinelCore
 import SwiftUI
 
-/// Floating agent visual: plays the looping H.264 clip for the active state.
-/// Honors Reduce Motion (static poster frame) and pauses playback when the
-/// hosting window is hidden/occluded.
+/// Floating agent visual: plays the looping ProRes 4444 clip (transparent
+/// background) for the active state. Honors Reduce Motion (static poster
+/// frame) and pauses playback when the hosting window is hidden/occluded.
 struct DroneView: View {
     let state: DroneState
     let tempText: String
@@ -14,7 +14,7 @@ struct DroneView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 2) {
             Group {
                 if reduceMotion {
                     posterImage
@@ -22,17 +22,21 @@ struct DroneView: View {
                     DronePlayerView(state: state)
                 }
             }
-            .frame(width: 176, height: 176)
-            .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .strokeBorder(stateAccent.opacity(alarm ? 0.65 : 0.25), lineWidth: 1)
-            )
-            .shadow(color: stateAccent.opacity(alarm ? 0.5 : 0.25), radius: alarm ? 14 : 6)
+            .frame(width: 190, height: 190)
+            .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Dron centinela: \(state.statusText), \(tempText)")
             .onTapGesture {
                 NotificationCenter.default.post(name: .droneTapped, object: nil)
+            }
+            .contextMenu {
+                Button("Ocultar en la barra de menús") {
+                    NotificationCenter.default.post(name: .droneDockRequested, object: nil)
+                }
+                Divider()
+                Button("Salir de TempSentinel") {
+                    NSApp.terminate(nil)
+                }
             }
 
             Text("\(tempText) · \(state.statusText)")
@@ -45,22 +49,14 @@ struct DroneView: View {
         }
     }
 
-    private var stateAccent: Color {
-        switch state {
-        case .normal: return Color(red: 0.10, green: 0.82, blue: 1.0)
-        case .carga: return Color(red: 1.0, green: 0.55, blue: 0.11)
-        case .calor: return Color(red: 1.0, green: 0.13, blue: 0.24)
-        }
-    }
-
     private var posterImage: some View {
         Group {
             if let image = DroneAssets.poster(for: state) {
                 Image(nsImage: image)
                     .resizable()
-                    .aspectRatio(contentMode: .fill)
+                    .aspectRatio(contentMode: .fit)
             } else {
-                Color(red: 0.024, green: 0.035, blue: 0.064)
+                Color.clear
             }
         }
     }
@@ -68,11 +64,12 @@ struct DroneView: View {
 
 extension Notification.Name {
     static let droneTapped = Notification.Name("TempSentinel.droneTapped")
+    static let droneDockRequested = Notification.Name("TempSentinel.droneDockRequested")
 }
 
 enum DroneAssets {
     static func videoURL(for state: DroneState) -> URL? {
-        Bundle.module.url(forResource: state.resourceName, withExtension: "mp4")
+        Bundle.module.url(forResource: state.resourceName, withExtension: "mov")
     }
 
     static func poster(for state: DroneState) -> NSImage? {
@@ -80,6 +77,18 @@ enum DroneAssets {
             return nil
         }
         return NSImage(contentsOf: url)
+    }
+
+    /// 44px alpha frames (12 fps) used for the animated menu bar drone.
+    static func barFrames(for state: DroneState) -> [NSImage] {
+        var images: [NSImage] = []
+        for index in 0..<60 {
+            let name = "bar-\(state.rawValue)-\(String(format: "%02d", index))"
+            guard let url = Bundle.module.url(forResource: name, withExtension: "png"),
+                  let image = NSImage(contentsOf: url) else { break }
+            images.append(image)
+        }
+        return images
     }
 }
 
@@ -124,10 +133,11 @@ struct DronePlayerView: NSViewRepresentable {
             self.container = container
             container.wantsLayer = true
             container.layer = CALayer()
-            container.layer?.backgroundColor = NSColor(red: 0.024, green: 0.035, blue: 0.064, alpha: 1).cgColor
+            container.layer?.backgroundColor = NSColor.clear.cgColor
 
             let layer = AVPlayerLayer()
-            layer.videoGravity = .resizeAspectFill
+            layer.videoGravity = .resizeAspect
+            layer.backgroundColor = NSColor.clear.cgColor
             layer.frame = container.bounds
             layer.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
             container.playerLayer = layer
@@ -166,13 +176,6 @@ struct DronePlayerView: NSViewRepresentable {
             container.needsLayout = true
             let item = player.currentItem
             log("setState(\(state.rawValue)) visible=\(visible) tcs=\(player.timeControlStatus.rawValue) itemStatus=\(item?.status.rawValue ?? -1) error=\(String(describing: item?.error)) bounds=\(container.bounds)")
-            if Self.debugEnabled {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self, weak player, weak layer] in
-                    guard let self, let player, let layer else { return }
-                    let windowInfo = container.window.map { "winOccl=\($0.occlusionState.contains(.visible))" } ?? "noWindow"
-                    self.log("2s later tcs=\(player.timeControlStatus.rawValue) time=\(String(format: "%.2f", player.currentTime().seconds)) rate=\(player.rate) ready=\(layer.isReadyForDisplay) layerBounds=\(layer.bounds) \(windowInfo) reduceMotion=\(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)")
-                }
-            }
         }
 
         private func player(for state: DroneState) -> AVQueuePlayer {
@@ -216,6 +219,8 @@ struct DronePlayerView: NSViewRepresentable {
 
 final class PlayerContainerView: NSView {
     var playerLayer: AVPlayerLayer?
+
+    override var isOpaque: Bool { false }
 
     override func layout() {
         super.layout()

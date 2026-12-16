@@ -50,7 +50,8 @@ if arguments.contains("--check-resources") {
     for state in [DroneState.normal, .carga, .calor] {
         let video = DroneAssets.videoURL(for: state)?.path ?? "MISSING"
         let poster = DroneAssets.poster(for: state) != nil ? "ok" : "MISSING"
-        print("\(state.rawValue): video=\(video) poster=\(poster)")
+        let barFrames = DroneAssets.barFrames(for: state).count
+        print("\(state.rawValue): video=\(video) poster=\(poster) barFrames=\(barFrames)")
     }
     exit(0)
 }

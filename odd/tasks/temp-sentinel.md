@@ -42,3 +42,9 @@ L2 (usuario, 2026-12-16): "No me gusta el munnequito que estas sacando, te voy a
 L2b (usuario, 2026-12-16): "pero no tiene animacion, solo estas mostrando una imagen fija, esto es un munneco animado"
 
 - Bug: el observer de `NSWindow.didChangeOcclusionStateNotification` reaccionaba a CUALQUIER ventana y pausaba el player al primer cambio de oclusión ajeno; quedaba congelado en el primer frame. Fix: filtrar `window === container.window`. Verificado con `TEMPSENTINEL_DEBUG=1`: tcs=2 (playing), time avanza 2.02s, layer 176×176, ready=true.
+
+L3 (usuario, 2026-12-16): "solo que no me gusta el fondo y el recuadro que engloba el dron, me gustaria que solo se viera el dron y otra cosa, si yo le doy hide al dron me gustria que se fuera para esta barra [barra de menús] si es posible y que ahi haga sus animaciones y si yo lo toco que vuelva a salir"
+
+- S7 — Sin fondo ni recuadro: solo el dron. Se modificó `Dron.cpp` → `DronAlpha.cpp` para renderizar RGBA (alfa=1 en impactos del dron, 0 en fondo/piso) y se generaron 3 clips ProRes 4444 con alfa (360×360, yuva444p10le, 96 frames, ~10MB c/u) + posters PNG con alfa. `DroneView` ya no tiene clipShape/overlay/shadow; `AVPlayerLayer.videoGravity = .resizeAspect` sobre fondo transparente.
+- S8 — Hide → barra de menús animada y clic para volver: `MenuBarDrone` (NSStatusItem con 50 frames alfa 44px a 12 fps por estado, 22pt); clic izq. togglea panel (oculto → anima en la barra; visible → frame fijo), clic der. menú; clic derecho del dron flotante → "Ocultar en la barra de menús".
+- T7 — `DronAlpha.cpp` + assets (3 `.mov`, posters, 150 frames `bar-*.png`) + `MenuBarDrone.swift` + AppDelegate/DroneView/panel 212×236. `inline` · ✅ · `--check-resources` OK (3 videos, posters, 50 frames por estado); app ~1.1% CPU; log del player: itemStatus=1, player reproduce.

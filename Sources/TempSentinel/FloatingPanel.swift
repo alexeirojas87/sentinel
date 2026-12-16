@@ -10,7 +10,7 @@ final class FloatingPanel: NSPanel {
 
     init() {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 196, height: 232),
+            contentRect: NSRect(x: 0, y: 0, width: 212, height: 236),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -31,8 +31,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var model: SentinelModel!
     private var panel: FloatingPanel!
     private var hosting: NSHostingView<AgentRootView>!
-    private var statusItem: NSStatusItem!
+    private var menuBarDrone: MenuBarDrone!
     private var cancellables = Set<AnyCancellable>()
+    private var notificationObservers: [NSObjectProtocol] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -52,19 +53,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { [weak self] expanded in self?.resize(expanded: expanded) }
             .store(in: &cancellables)
 
-        setupStatusItem()
+        menuBarDrone = MenuBarDrone()
+        menuBarDrone.onTogglePanel = { [weak self] in self?.togglePanel() }
+        menuBarDrone.onQuit = { NSApp.terminate(nil) }
+        menuBarDrone.setAnimating(false)
+
+        model.$droneState
+            .receive(on: RunLoop.main)
+            .sink { [weak self] state in self?.menuBarDrone.setState(state) }
+            .store(in: &cancellables)
+
+        let center = NotificationCenter.default
+        notificationObservers.append(center.addObserver(forName: .droneDockRequested, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.dock() }
+        })
+
         model.start()
     }
 
     private func placeInitially() {
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let size = NSSize(width: 196, height: 232)
+        let size = NSSize(width: 212, height: 236)
         let origin = NSPoint(x: screen.maxX - size.width - 16, y: screen.maxY - size.height - 16)
         panel.setFrame(NSRect(origin: origin, size: size), display: true)
     }
 
     private func resize(expanded: Bool) {
-        let newSize = NSSize(width: expanded ? 380 : 196, height: expanded ? 660 : 232)
+        let newSize = NSSize(width: expanded ? 380 : 212, height: expanded ? 660 : 236)
         let old = panel.frame
         var origin = NSPoint(x: old.maxX - newSize.width, y: old.maxY - newSize.height)
         let screen = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? old
@@ -74,31 +89,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hosting.frame = NSRect(origin: .zero, size: newSize)
     }
 
-    private func setupStatusItem() {
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        if let button = statusItem.button {
-            button.title = "🌡"
-        }
-        let menu = NSMenu()
-        let toggle = NSMenuItem(title: "Mostrar / ocultar agente", action: #selector(togglePanel), keyEquivalent: "t")
-        toggle.target = self
-        menu.addItem(toggle)
-        menu.addItem(NSMenuItem.separator())
-        let quit = NSMenuItem(title: "Salir de TempSentinel", action: #selector(quit), keyEquivalent: "q")
-        quit.target = self
-        menu.addItem(quit)
-        statusItem.menu = menu
-    }
-
-    @objc private func togglePanel() {
+    @MainActor
+    private func togglePanel() {
         if panel.isVisible {
-            panel.orderOut(nil)
+            dock()
         } else {
-            panel.orderFrontRegardless()
+            undock()
         }
     }
 
-    @objc private func quit() {
-        NSApp.terminate(nil)
+    @MainActor
+    private func dock() {
+        panel.orderOut(nil)
+        menuBarDrone.setAnimating(true)
+    }
+
+    @MainActor
+    private func undock() {
+        panel.orderFrontRegardless()
+        menuBarDrone.setAnimating(false)
     }
 }

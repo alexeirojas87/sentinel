@@ -23,8 +23,8 @@ struct AgentRootView: View {
         }
         .padding(10)
         .frame(
-            width: model.expanded ? 380 : 196,
-            height: model.expanded ? 660 : 232,
+            width: model.expanded ? 380 : 212,
+            height: model.expanded ? 660 : 236,
             alignment: .topTrailing
         )
         .background(Color.clear)
