@@ -34,6 +34,13 @@ final class SentinelModel: ObservableObject {
     private var machineDroneState: DroneState = .normal
     private var diskGeneration = 0
 
+    private static let debugEnabled = ProcessInfo.processInfo.environment["TEMPSENTINEL_DEBUG"] == "1"
+    private func debugLog(_ message: String) {
+        guard Self.debugEnabled else { return }
+        let line = String(format: "[model t=%.1f] %@\n", ProcessInfo.processInfo.systemUptime, message)
+        if let data = line.data(using: .utf8) { FileHandle.standardError.write(data) }
+    }
+
     init() {
         let saved = UserDefaults.standard.double(forKey: "threshold")
         threshold = saved >= 50 && saved <= 110 ? saved : 80
@@ -97,16 +104,21 @@ final class SentinelModel: ObservableObject {
         if peakTemp >= threshold {
             if !alarmActive {
                 alarmActive = true
-                expanded = true
-                autoExpanded = true
-                refreshDiagnosis()
-            } else if expanded == false {
+                debugLog("alarm on peak=\(Int(peakTemp)) scanning=\(diskScanning) diskPanel=\(showDiskPanel)")
+                if !showDiskPanel && !diskScanning {
+                    expanded = true
+                    autoExpanded = true
+                    refreshDiagnosis()
+                }
+            } else if expanded == false && !showDiskPanel && !diskScanning {
                 expanded = true
                 autoExpanded = true
             }
         } else if alarmActive && peakTemp <= threshold - hysteresis {
             alarmActive = false
-            if autoExpanded {
+            debugLog("alarm off peak=\(Int(peakTemp)) scanning=\(diskScanning) diskPanel=\(showDiskPanel) autoExpanded=\(autoExpanded)")
+            // Never collapse the panel while the disk analysis UI is on screen.
+            if autoExpanded && !showDiskPanel && !diskScanning {
                 expanded = false
                 autoExpanded = false
             }
@@ -114,6 +126,9 @@ final class SentinelModel: ObservableObject {
     }
 
     func toggleExpanded() {
+        // While the disk scan is running the panel stays visible so the
+        // progress/result card cannot be dismissed by accident.
+        if diskScanning && expanded { return }
         expanded.toggle()
         if expanded {
             autoExpanded = false
@@ -166,6 +181,7 @@ final class SentinelModel: ObservableObject {
         diskProgress = "Preparando análisis…"
         actionsLog.removeAll()
         syncDroneState()
+        debugLog("disk analysis start gen=\(generation)")
 
         Task.detached(priority: .userInitiated) { [weak self] in
             let report = DiskAnalyzer.analyze(homePath: NSHomeDirectory()) { path in
@@ -178,6 +194,7 @@ final class SentinelModel: ObservableObject {
                 guard let self, self.diskGeneration == generation else { return }
                 self.diskScanning = false
                 self.diskProgress = ""
+                self.debugLog("disk analysis done report=\(report != nil) duration=\(String(format: "%.1f", report?.duration ?? -1))s expanded=\(self.expanded) diskPanel=\(self.showDiskPanel)")
                 if let report {
                     self.diskReport = report
                 } else {
@@ -192,6 +209,7 @@ final class SentinelModel: ObservableObject {
     }
 
     func closeDiskPanel() {
+        debugLog("closeDiskPanel called")
         showDiskPanel = false
     }
 
