@@ -38,6 +38,14 @@ swift run TempSentinel --once      # temperatura + top CPU + diagnóstico
 swift run TempSentinel --sensors   # dump de todos los sensores SMC
 ```
 
+## Distribución (DMG)
+
+```bash
+./scripts/dmg.sh     # compila, empaqueta TempSentinel.app y crea dist/TempSentinel.dmg
+```
+
+El DMG trae `TempSentinel.app`, el symlink a `Applications` y un `LEEME.txt` con instrucciones. La app va firmada **ad-hoc** (no notarizada por Apple), así que en otra Mac Gatekeeper va a pedir confirmación la primera vez: clic derecho → Abrir (macOS 14 o anterior) o Ajustes → Privacidad y seguridad → "Abrir de todos modos" (macOS 15+). Para que abra sin fricción habría que firmarla con un certificado *Developer ID Application* y notarizarla (`notarytool`); el `bundle.sh` y `dmg.sh` quedan listos para cambiar `codesign --sign -` por el Developer ID cuando lo tengas.
+
 ## Tests
 
 ```bash

@@ -1,6 +1,7 @@
 .build/
 *.xcodeproj
 TempSentinel.app/
+dist/
 .DS_Store
 tilde/
 .engram/
