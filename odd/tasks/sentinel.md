@@ -1,26 +1,26 @@
-# TempSentinel — agente flotante de temperatura
+# Sentinel — agente flotante de temperatura
 
 Objective: app nativa macOS (Swift/SwiftUI) que flota en pantalla, avisa cuando el CPU pasa de 80°C, explica qué lo calienta y ofrece arreglarlo (matar proceso / quitar MCP de la config).
-Branch: `feat/temp-sentinel` · Runner: `swift test` (SwiftPM, macOS 14+)
+Branch: `feat/sentinel` · Runner: `swift test` (SwiftPM, macOS 14+)
 
 ## Specs
 
-- S1 — Proyecto nuevo en la carpeta de proyectos personales: `~/Work/Personal/temp-sentinel`.
-  Check: `ls ~/Work/Personal/temp-sentinel` y `git rev-parse --is-inside-work-tree`.
+- S1 — Proyecto nuevo en la carpeta de proyectos personales: `~/Work/Personal/sentinel`.
+  Check: `ls ~/Work/Personal/sentinel` y `git rev-parse --is-inside-work-tree`.
 - S2 — "agente de ia que sea visualmente como algo flotante en mi pantalla".
-  Check: `TempSentinel.app` arranca, panel `NSPanel` borderless `.statusBar` visible en todos los Spaces, con orbe (ojos/boca) y temperatura.
+  Check: `Sentinel.app` arranca, panel `NSPanel` borderless `.statusBar` visible en todos los Spaces, con orbe (ojos/boca) y temperatura.
 - S3 — "que me [diga] cuando la temperatura de mi cpu sube de 80 grados".
   Check: lectura SMC real vía IOKit AppleSMC sin root (`--once` imprime peak/avg); alarma se activa en `peak >= threshold` (default 80) y se limpia con histéresis de 4°C.
 - S4 — "que [me diga] es lo que lo esta ocasionando".
   Check: `DiagnosisEngine` lista hallazgos con % de CPU: MCP colgados, mediaanalysisd, VMs, simulador iOS, procesos genéricos agrupados; `--once` muestra título/detalle/acciones.
 - S5 — "que me de la posibilidad de arreglarlo como mismo lo hiciste tu".
-  Check: acciones por hallazgo: matar proceso (SIGTERM→SIGKILL, con confirmación y lista de protegidos) y quitar bloque `[mcp_servers.<nombre>]` de configs Codex/Orca con backup `.bak-tempsentinel-<ts>`; tests de parseo/remoción.
+  Check: acciones por hallazgo: matar proceso (SIGTERM→SIGKILL, con confirmación y lista de protegidos) y quitar bloque `[mcp_servers.<nombre>]` de configs Codex/Orca con backup `.bak-sentinel-<ts>`; tests de parseo/remoción.
 
 ## Tasks
 
 - T1 — Scaffold SwiftPM + C target CSMC (lector SMC IOKit). `inline` · ✅ · tests/evidence en commit.
 - T2 — SentinelCore: SMCReader, ProcessSampler (ps + etime), DiagnosisEngine, MCPConfigScanner, FixExecutor. `inline` · ✅ · 11 tests verdes.
-- T3 — UI: NSPanel flotante, orbe con estados de calor, tarjeta de diagnóstico con acciones y confirmación, umbral ajustable, status item. `inline` · ✅ · `TempSentinel.app` corre a ~0.4% CPU en reposo.
+- T3 — UI: NSPanel flotante, orbe con estados de calor, tarjeta de diagnóstico con acciones y confirmación, umbral ajustable, status item. `inline` · ✅ · `Sentinel.app` corre a ~0.4% CPU en reposo.
 - T4 — Tests `swift test` (11, 0 fallos) + verificación en vivo (`--once` leyó 89.2°C y detectó el simulador de iOS al 121% como culpable real). `inline` · ✅.
 - T5 — Bundle `.app` (LSUIElement, ad-hoc sign) + README + lanzamiento verificado. `inline` · ✅.
 
@@ -41,7 +41,7 @@ L2 (usuario, 2026-12-16): "No me gusta el munnequito que estas sacando, te voy a
 
 L2b (usuario, 2026-12-16): "pero no tiene animacion, solo estas mostrando una imagen fija, esto es un munneco animado"
 
-- Bug: el observer de `NSWindow.didChangeOcclusionStateNotification` reaccionaba a CUALQUIER ventana y pausaba el player al primer cambio de oclusión ajeno; quedaba congelado en el primer frame. Fix: filtrar `window === container.window`. Verificado con `TEMPSENTINEL_DEBUG=1`: tcs=2 (playing), time avanza 2.02s, layer 176×176, ready=true.
+- Bug: el observer de `NSWindow.didChangeOcclusionStateNotification` reaccionaba a CUALQUIER ventana y pausaba el player al primer cambio de oclusión ajeno; quedaba congelado en el primer frame. Fix: filtrar `window === container.window`. Verificado con `SENTINEL_DEBUG=1`: tcs=2 (playing), time avanza 2.02s, layer 176×176, ready=true.
 
 L3 (usuario, 2026-12-16): "solo que no me gusta el fondo y el recuadro que engloba el dron, me gustaria que solo se viera el dron y otra cosa, si yo le doy hide al dron me gustria que se fuera para esta barra [barra de menús] si es posible y que ahi haga sus animaciones y si yo lo toco que vuelva a salir"
 

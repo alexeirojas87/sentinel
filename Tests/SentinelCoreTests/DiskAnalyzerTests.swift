@@ -10,7 +10,7 @@ final class DiskAnalyzerTests: XCTestCase {
 
     func testAnalyzesFixtureHomeAndBuildsCleanupSuggestions() throws {
         let fm = FileManager.default
-        let base = fm.temporaryDirectory.appendingPathComponent("tempsentinel-disk-\(UUID().uuidString)")
+        let base = fm.temporaryDirectory.appendingPathComponent("sentinel-disk-\(UUID().uuidString)")
         let home = base.appendingPathComponent("home")
         try fm.createDirectory(at: home, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: base) }
@@ -49,7 +49,7 @@ final class DiskAnalyzerTests: XCTestCase {
 
     func testCleanerRemovesDestructiveTargetAndReportsMissingPath() throws {
         let fm = FileManager.default
-        let dir = fm.temporaryDirectory.appendingPathComponent("tempsentinel-clean-\(UUID().uuidString)")
+        let dir = fm.temporaryDirectory.appendingPathComponent("sentinel-clean-\(UUID().uuidString)")
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: dir) }
         try Data(repeating: 1, count: 1_000).write(to: dir.appendingPathComponent("x.bin"))

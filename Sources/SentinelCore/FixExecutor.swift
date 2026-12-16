@@ -58,7 +58,7 @@ public enum FixExecutor {
                 results.append(FixResult(success: false, message: "No encontré [mcp_servers.\(serverName)] en \(path)."))
                 continue
             }
-            let backupPath = "\(path).bak-tempsentinel-\(stamp)"
+            let backupPath = "\(path).bak-sentinel-\(stamp)"
             do {
                 try text.write(toFile: backupPath, atomically: true, encoding: .utf8)
                 try updated.write(toFile: path, atomically: true, encoding: .utf8)

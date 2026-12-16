@@ -38,7 +38,7 @@ struct DroneView: View {
                     NotificationCenter.default.post(name: .droneDockRequested, object: nil)
                 }
                 Divider()
-                Button("Salir de TempSentinel") {
+                Button("Salir de Sentinel") {
                     NSApp.terminate(nil)
                 }
             }
@@ -76,9 +76,9 @@ struct DroneView: View {
 }
 
 extension Notification.Name {
-    static let droneTapped = Notification.Name("TempSentinel.droneTapped")
-    static let droneDockRequested = Notification.Name("TempSentinel.droneDockRequested")
-    static let diskAnalysisRequested = Notification.Name("TempSentinel.diskAnalysisRequested")
+    static let droneTapped = Notification.Name("Sentinel.droneTapped")
+    static let droneDockRequested = Notification.Name("Sentinel.droneDockRequested")
+    static let diskAnalysisRequested = Notification.Name("Sentinel.diskAnalysisRequested")
 }
 
 enum DroneAssets {
@@ -146,7 +146,7 @@ struct DronePlayerView: NSViewRepresentable {
         private var switchGeneration = 0
         private var visible = true
 
-        private static let debugEnabled = ProcessInfo.processInfo.environment["TEMPSENTINEL_DEBUG"] == "1"
+        private static let debugEnabled = ProcessInfo.processInfo.environment["SENTINEL_DEBUG"] == "1"
         private func log(_ message: String) {
             guard Self.debugEnabled else { return }
             if let data = "[drone] \(message)\n".data(using: .utf8) {

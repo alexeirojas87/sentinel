@@ -74,7 +74,7 @@ public enum DiagnosisEngine {
     public static let protectedExecutables: Set<String> = [
         "WindowServer", "kernel_task", "launchd", "loginwindow", "Dock", "Finder",
         "SystemUIServer", "ControlCenter", "WindowManager", "coreaudiod",
-        "TempSentinel", "opencode", "Terminal", "iTerm2",
+        "Sentinel", "opencode", "Terminal", "iTerm2",
         "diskimagesiod", "syspolicyd", "mds_stores", "mdworker", "mdworker_shared",
         "runningboardd", "powerd", "logd", "configd",
     ]

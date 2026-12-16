@@ -4,11 +4,11 @@ cd "$(dirname "$0")/.."
 
 swift build -c release
 
-APP="TempSentinel.app"
+APP="Sentinel.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-cp ".build/release/TempSentinel" "$APP/Contents/MacOS/TempSentinel"
+cp ".build/release/Sentinel" "$APP/Contents/MacOS/Sentinel"
 
 # SwiftPM resource bundle (drone clips + posters) resolved by Bundle.module.
 for RES_BUNDLE in .build/release/*.bundle; do
@@ -21,13 +21,13 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>TempSentinel</string>
+    <string>Sentinel</string>
     <key>CFBundleDisplayName</key>
-    <string>TempSentinel</string>
+    <string>Sentinel</string>
     <key>CFBundleIdentifier</key>
-    <string>com.alexeirojas.tempsentinel</string>
+    <string>com.alexeirojas.sentinel</string>
     <key>CFBundleExecutable</key>
-    <string>TempSentinel</string>
+    <string>Sentinel</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

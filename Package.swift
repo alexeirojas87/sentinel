@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "TempSentinel",
+    name: "Sentinel",
     platforms: [.macOS(.v14)],
     products: [
         .library(name: "SentinelCore", targets: ["SentinelCore"]),
-        .executable(name: "TempSentinel", targets: ["TempSentinel"]),
+        .executable(name: "Sentinel", targets: ["Sentinel"]),
     ],
     targets: [
         .target(
@@ -16,7 +16,7 @@ let package = Package(
         ),
         .target(name: "SentinelCore", dependencies: ["CSMC"]),
         .executableTarget(
-            name: "TempSentinel",
+            name: "Sentinel",
             dependencies: ["SentinelCore"],
             resources: [.process("Resources")]
         ),

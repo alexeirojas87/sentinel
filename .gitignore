@@ -1,6 +1,6 @@
 .build/
 *.xcodeproj
-TempSentinel.app/
+Sentinel.app/
 dist/
 .DS_Store
 tilde/

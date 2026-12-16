@@ -34,7 +34,7 @@ final class SentinelModel: ObservableObject {
     private var machineDroneState: DroneState = .normal
     private var diskGeneration = 0
 
-    private static let debugEnabled = ProcessInfo.processInfo.environment["TEMPSENTINEL_DEBUG"] == "1"
+    private static let debugEnabled = ProcessInfo.processInfo.environment["SENTINEL_DEBUG"] == "1"
     private func debugLog(_ message: String) {
         guard Self.debugEnabled else { return }
         let line = String(format: "[model t=%.1f] %@\n", ProcessInfo.processInfo.systemUptime, message)

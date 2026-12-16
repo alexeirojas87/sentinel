@@ -1,4 +1,4 @@
-# TempSentinel
+# Sentinel
 
 Un agente flotante para macOS que vigila la temperatura del CPU/SoC y te dice qué te está calentando la Mac cuando cruza el umbral (80°C por defecto), con botones para arreglarlo.
 
@@ -11,11 +11,11 @@ Un agente flotante para macOS que vigila la temperatura del CPU/SoC y te dice qu
   - uso del volumen (total/usado/libre) con barra;
   - carpetas más grandes del home con botón **Mostrar** en Finder;
   - **limpieza sugerida** con tamaño y nivel de riesgo (Seguro/Cuidado/Permanente): Cachés, DerivedData, CoreSimulator, DeviceSupport, backups de iPhone, Papelera, npm/Gradle/Cargo/pub/Go/~/.cache. Cada una con confirmación y botón *Limpiar* (mueve los hijos a la Papelera con `trashItem`; salvo la Papelera misma que se vacía permanente), log de resultados y botón *Reanalizar*.
-  - CLI: `swift run TempSentinel --disk` imprime el mismo análisis en texto.
+  - CLI: `swift run Sentinel --disk` imprime el mismo análisis en texto.
 - **Diagnóstico al abrir/encender**: lista los procesos que más CPU consumen, **de dónde salen** y los clasifica:
   - **Origen**: para cada proceso resuelve el árbol de padres (`pid → ppid`) y muestra la cadena hasta `launchd`, marcando la app `.app` que lo lanzó (ej. `Lo generó Orca Agents: pi (PID 59094) ← node (59093) ← zsh (59079) ← login ← Orca Agents (3357) ← launchd`). Así sabés qué app genera un `dotnet`, un `pi`, un helper, etc.
   - Clasificación:
-  - Servidores MCP colgados (ej. `azmcp` huérfano de `npx` al 99% por días) → ofrece **matar el proceso** y **quitar el bloque `[mcp_servers.<nombre>]`** de los configs de Codex/Orca (con backup `.bak-tempsentinel-<ts>`).
+  - Servidores MCP colgados (ej. `azmcp` huérfano de `npx` al 99% por días) → ofrece **matar el proceso** y **quitar el bloque `[mcp_servers.<nombre>]`** de los configs de Codex/Orca (con backup `.bak-sentinel-<ts>`).
   - `mediaanalysisd` (Photos) → explica que es normal, ofrece esperar o matar.
   - VMs (`com.apple.Virtualization.VirtualMachine`, UTM/QEMU) → ofrecer cerrar.
   - Simulador de iOS (`CoreSimulator`) → ofrecer cerrar.
@@ -27,24 +27,24 @@ Un agente flotante para macOS que vigila la temperatura del CPU/SoC y te dice qu
 ## Uso
 
 ```bash
-./scripts/bundle.sh          # compila release y arma TempSentinel.app
-open TempSentinel.app        # lanza el agente
+./scripts/bundle.sh          # compila release y arma Sentinel.app
+open Sentinel.app        # lanza el agente
 ```
 
 Desde terminal, sin UI:
 
 ```bash
-swift run TempSentinel --once      # temperatura + top CPU + diagnóstico
-swift run TempSentinel --sensors   # dump de todos los sensores SMC
+swift run Sentinel --once      # temperatura + top CPU + diagnóstico
+swift run Sentinel --sensors   # dump de todos los sensores SMC
 ```
 
 ## Distribución (DMG)
 
 ```bash
-./scripts/dmg.sh     # compila, empaqueta TempSentinel.app y crea dist/TempSentinel.dmg
+./scripts/dmg.sh     # compila, empaqueta Sentinel.app y crea dist/Sentinel.dmg
 ```
 
-El DMG trae `TempSentinel.app`, el symlink a `Applications` y un `LEEME.txt` con instrucciones. La app va firmada **ad-hoc** (no notarizada por Apple), así que en otra Mac Gatekeeper va a pedir confirmación la primera vez: clic derecho → Abrir (macOS 14 o anterior) o Ajustes → Privacidad y seguridad → "Abrir de todos modos" (macOS 15+). Para que abra sin fricción habría que firmarla con un certificado *Developer ID Application* y notarizarla (`notarytool`); el `bundle.sh` y `dmg.sh` quedan listos para cambiar `codesign --sign -` por el Developer ID cuando lo tengas.
+El DMG trae `Sentinel.app`, el symlink a `Applications` y un `LEEME.txt` con instrucciones. La app va firmada **ad-hoc** (no notarizada por Apple), así que en otra Mac Gatekeeper va a pedir confirmación la primera vez: clic derecho → Abrir (macOS 14 o anterior) o Ajustes → Privacidad y seguridad → "Abrir de todos modos" (macOS 15+). Para que abra sin fricción habría que firmarla con un certificado *Developer ID Application* y notarizarla (`notarytool`); el `bundle.sh` y `dmg.sh` quedan listos para cambiar `codesign --sign -` por el Developer ID cuando lo tengas.
 
 ## Tests
 
@@ -59,7 +59,7 @@ Cubre: parseo de `ps`, formatos de `etime`, detección de MCP colgado con accion
 ```
 Sources/CSMC/          Lector SMC en C (IOKit AppleSMC)
 Sources/SentinelCore/  Lógica pura: SMCReader, ProcessSnapshot, Diagnosis, MCPConfig, FixExecutor
-Sources/TempSentinel/  App: NSPanel flotante + SwiftUI + modelo observable
+Sources/Sentinel/  App: NSPanel flotante + SwiftUI + modelo observable
 Tests/SentinelCoreTests/
 scripts/bundle.sh      Empaqueta .app con Info.plist (LSUIElement) y ad-hoc sign
 ```

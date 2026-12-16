@@ -5,19 +5,19 @@ cd "$(dirname "$0")/.."
 ./scripts/bundle.sh
 
 DIST="dist"
-DMG="$DIST/TempSentinel.dmg"
+DMG="$DIST/Sentinel.dmg"
 mkdir -p "$DIST"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
-cp -R "TempSentinel.app" "$STAGE/TempSentinel.app"
+cp -R "Sentinel.app" "$STAGE/Sentinel.app"
 ln -s /Applications "$STAGE/Applications"
 
 cat > "$STAGE/LEEME.txt" <<'TXT'
-TempSentinel
+Sentinel
 ============
 
-1. Arrastra TempSentinel.app a la carpeta Applications.
+1. Arrastra Sentinel.app a la carpeta Applications.
 2. Abrilo una vez desde Aplicaciones. Como la app no está notarizada por Apple,
    macOS puede decir "no se puede verificar" o "desarrollador no identificado".
    - macOS 14 o anterior: clic derecho sobre la app > Abrir > Abrir.
@@ -30,5 +30,5 @@ La app lee la temperatura del SoC (SMC), analiza procesos y disco, y puede
 matar procesos o mover archivos a la papelera siempre pidiendo confirmación.
 TXT
 
-hdiutil create -volname "TempSentinel" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+hdiutil create -volname "Sentinel" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 echo "Created $DMG ($(du -h "$DMG" | awk '{print $1}'))"

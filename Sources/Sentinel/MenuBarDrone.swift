@@ -30,7 +30,7 @@ final class MenuBarDrone: NSObject {
             button.imageScaling = .scaleProportionallyUpOrDown
             button.imagePosition = .imageLeft
             button.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
-            button.toolTip = "TempSentinel — clic para mostrar/ocultar el dron"
+            button.toolTip = "Sentinel — clic para mostrar/ocultar el dron"
         }
         render()
     }
@@ -110,7 +110,7 @@ final class MenuBarDrone: NSObject {
         toggle.target = self
         menu.addItem(toggle)
         menu.addItem(NSMenuItem.separator())
-        let quit = NSMenuItem(title: "Salir de TempSentinel", action: #selector(quitFromMenu), keyEquivalent: "")
+        let quit = NSMenuItem(title: "Salir de Sentinel", action: #selector(quitFromMenu), keyEquivalent: "")
         quit.target = self
         menu.addItem(quit)
         statusItem.menu = menu

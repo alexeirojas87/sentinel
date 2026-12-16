@@ -97,7 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         origin.y = max(screen.minY, min(origin.y, screen.maxY - newSize.height))
         panel.setFrame(NSRect(origin: origin, size: newSize), display: true, animate: false)
         hosting.frame = NSRect(origin: .zero, size: newSize)
-        if ProcessInfo.processInfo.environment["TEMPSENTINEL_DEBUG"] == "1" {
+        if ProcessInfo.processInfo.environment["SENTINEL_DEBUG"] == "1" {
             let msg = "[panel] resize expanded=\(expanded) old=\(old) new=\(panel.frame)\n"
             if let data = msg.data(using: .utf8) { FileHandle.standardError.write(data) }
         }
