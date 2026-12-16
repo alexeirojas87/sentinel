@@ -133,6 +133,9 @@ struct DronePlayerView: NSViewRepresentable {
 
         func attach(container: PlayerContainerView) {
             self.container = container
+            container.onTap = {
+                NotificationCenter.default.post(name: .droneTapped, object: nil)
+            }
             container.wantsLayer = true
             container.layer = CALayer()
             container.layer?.backgroundColor = NSColor.clear.cgColor
@@ -315,8 +318,32 @@ struct DronePlayerView: NSViewRepresentable {
 
 final class PlayerContainerView: NSView {
     var playerLayer: AVPlayerLayer?
+    var onTap: (() -> Void)?
+    private var mouseDownScreenPoint: NSPoint?
 
     override var isOpaque: Bool { false }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    /// The video view covers the whole drone area, so it owns the mouse:
+    /// a drag moves the floating panel, a click (no movement) toggles the
+    /// diagnosis card. Without this the window background drag never fires
+    /// because this NSView is the hit-test target.
+    override func mouseDown(with event: NSEvent) {
+        guard let window else {
+            onTap?()
+            return
+        }
+        mouseDownScreenPoint = window.convertPoint(toScreen: event.locationInWindow)
+        window.performDrag(with: event)
+        if let start = mouseDownScreenPoint {
+            let end = NSEvent.mouseLocation
+            if hypot(end.x - start.x, end.y - start.y) < 3.0 {
+                onTap?()
+            }
+        }
+        mouseDownScreenPoint = nil
+    }
 
     override func layout() {
         super.layout()
