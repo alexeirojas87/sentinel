@@ -62,3 +62,8 @@ L5 (usuario, 2026-12-16): "se sigue desapareciendo cuando cambia de animacion, s
 - Fix: dos `AVPlayerLayer` apilados (activo + idle). En cada cambio el clip nuevo se prepara invisible en el layer idle (seek 0 + play) y recién cuando `isReadyForDisplay` (KVO) se hace el flip de visibilidad + hide del viejo en un solo `CATransaction` con acciones deshabilitadas; fallback 0.45s. Cancelación correcta si el estado vuelve al que estaba visible.
 - Fix extra: `droneMinDwell` 4s en `SentinelModel` (entrar en calor es inmediato; el resto espera 4s) para no alternar clips por oscilar alrededor del umbral.
 - T9 — Doble layer con handoff + dwell. `inline` · ✅ · log de prueba con carga: `handoff start` → `handoff done reason=readyForDisplay tcs=2` en todos los cambios; 15/15 tests.
+
+L6 (usuario, 2026-12-16): "no ... mira este video para qeu veas como se sigue moviendo de lugar" (Screen Recording movido a ~/Documents; Desktop bloqueado por TCC).
+
+- Diagnóstico con la grabación: el dron salta ~168pt en horizontal exactamente al abrir/cerrarse la tarjeta (alarma rojo→naranja). Causa: `NSHostingView` de macOS 26 auto-redimensiona la ventana cuando cambia el frame SwiftUI (380×660 ↔ 212×236) anclando arriba-izquierda; cuando corría nuestro `resize()` ya veía el frame cambiado, así que el anclaje a la derecha no se aplicaba y el dron (alineado derecha) se corría.
+- Fix: `hosting.sizingOptions = []` en AppDelegate; ahora la ventana solo la dimensiona `resize()` anclando el borde superior derecho. Verificado por log: collapsed `containerScreen.x=-216` == expanded `containerScreen.x=-216` (antes cambiaba 12→180), top y constante.

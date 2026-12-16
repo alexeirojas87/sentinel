@@ -41,6 +41,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model = SentinelModel()
         hosting = NSHostingView(rootView: AgentRootView(model: model))
         hosting.translatesAutoresizingMaskIntoConstraints = true
+        // SwiftUI must not resize the window behind our back: it resizes
+        // anchored at the top-left, which shifts the right-aligned drone
+        // sideways whenever the diagnosis card opens or closes.
+        hosting.sizingOptions = []
 
         panel = FloatingPanel()
         panel.contentView = hosting
@@ -93,6 +97,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         origin.y = max(screen.minY, min(origin.y, screen.maxY - newSize.height))
         panel.setFrame(NSRect(origin: origin, size: newSize), display: true, animate: false)
         hosting.frame = NSRect(origin: .zero, size: newSize)
+        if ProcessInfo.processInfo.environment["TEMPSENTINEL_DEBUG"] == "1" {
+            let msg = "[panel] resize expanded=\(expanded) old=\(old) new=\(panel.frame)\n"
+            if let data = msg.data(using: .utf8) { FileHandle.standardError.write(data) }
+        }
     }
 
     @MainActor

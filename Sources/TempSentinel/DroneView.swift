@@ -290,7 +290,14 @@ struct DronePlayerView: NSViewRepresentable {
             activeLayer = incoming
             idleLayer = outgoing
             displayedState = state
-            log("handoff done state=\(state.rawValue) reason=\(reason) tcs=\(players[state]?.timeControlStatus.rawValue ?? -1)")
+            let geo: String
+            if let container, let window = container.window {
+                let screenRect = window.convertToScreen(container.convert(container.bounds, to: nil))
+                geo = "win=\(window.frame) containerScreen=\(screenRect)"
+            } else {
+                geo = "no-window"
+            }
+            log("handoff done state=\(state.rawValue) reason=\(reason) tcs=\(players[state]?.timeControlStatus.rawValue ?? -1) \(geo)")
         }
 
         private func cancelPendingSwitch() {
