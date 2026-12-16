@@ -4,12 +4,14 @@ public enum DroneState: String, Equatable, Sendable {
     case normal
     case carga
     case calor
+    case analisis
 
     public var resourceName: String {
         switch self {
         case .normal: return "normal"
         case .carga: return "carga"
         case .calor: return "calor"
+        case .analisis: return "analisis"
         }
     }
 
@@ -19,6 +21,7 @@ public enum DroneState: String, Equatable, Sendable {
         case .normal: return "En calma"
         case .carga: return "Carga elevada"
         case .calor: return "Alerta de calor"
+        case .analisis: return "Analizando disco"
         }
     }
 }

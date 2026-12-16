@@ -50,8 +50,29 @@ if arguments.contains("--sensors") {
     dumpSensors()
     exit(0)
 }
+if arguments.contains("--disk") {
+    let started = Date()
+    let report = DiskAnalyzer.analyze(progress: { path in
+        if !path.isEmpty { FileHandle.standardError.write("[scan] \(path)\n".data(using: .utf8)!) }
+    })
+    if let report {
+        print("Volumen \(report.volume.mountPath): total \(DiskCleaner.formatBytes(report.volume.totalBytes)), usado \(DiskCleaner.formatBytes(report.volume.usedBytes)), libre \(DiskCleaner.formatBytes(report.volume.freeBytes))")
+        print("Escaneado: \(DiskCleaner.formatBytes(report.scannedBytes)) en \(report.fileCount) archivos (\(String(format: "%.1f", report.duration))s)")
+        print("\nTop carpetas en tu home:")
+        for entry in report.topEntries.prefix(12) {
+            print("  \(DiskCleaner.formatBytes(entry.bytes).padding(toLength: 10, withPad: " ", startingAt: 0))  \(entry.name)")
+        }
+        print("\nLimpieza sugerida (\(DiskCleaner.formatBytes(report.totalCleanableBytes))):")
+        for s in report.cleanupSuggestions {
+            print("  [\(s.safety.label)] \(s.title): \(DiskCleaner.formatBytes(s.bytes)) — \(s.path)")
+        }
+    } else {
+        print("No pude analizar el disco.")
+    }
+    exit(0)
+}
 if arguments.contains("--check-resources") {
-    for state in [DroneState.normal, .carga, .calor] {
+    for state in [DroneState.normal, .carga, .calor, .analisis] {
         let video = DroneAssets.videoURL(for: state)?.path ?? "MISSING"
         let poster = DroneAssets.poster(for: state) != nil ? "ok" : "MISSING"
         let barFrames = DroneAssets.barFrames(for: state).count

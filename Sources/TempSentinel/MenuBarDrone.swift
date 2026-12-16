@@ -19,7 +19,7 @@ final class MenuBarDrone: NSObject {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         super.init()
 
-        for droneState in [DroneState.normal, .carga, .calor] {
+        for droneState in [DroneState.normal, .carga, .calor, .analisis] {
             frames[droneState] = DroneAssets.barFrames(for: droneState)
         }
 

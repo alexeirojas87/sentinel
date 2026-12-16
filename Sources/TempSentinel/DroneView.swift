@@ -30,6 +30,10 @@ struct DroneView: View {
                 NotificationCenter.default.post(name: .droneTapped, object: nil)
             }
             .contextMenu {
+                Button("Analizar el disco…") {
+                    NotificationCenter.default.post(name: .diskAnalysisRequested, object: nil)
+                }
+                Divider()
                 Button("Ocultar en la barra de menús") {
                     NotificationCenter.default.post(name: .droneDockRequested, object: nil)
                 }
@@ -45,7 +49,16 @@ struct DroneView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 3)
                 .background(.ultraThinMaterial, in: Capsule())
-                .foregroundStyle(alarm ? Color.red : Color.primary)
+                .foregroundStyle(chipColor)
+        }
+    }
+
+    private var chipColor: Color {
+        switch state {
+        case .normal: return .primary
+        case .carga: return .orange
+        case .calor: return .red
+        case .analisis: return Color(red: 0.28, green: 0.85, blue: 0.62)
         }
     }
 
@@ -65,6 +78,7 @@ struct DroneView: View {
 extension Notification.Name {
     static let droneTapped = Notification.Name("TempSentinel.droneTapped")
     static let droneDockRequested = Notification.Name("TempSentinel.droneDockRequested")
+    static let diskAnalysisRequested = Notification.Name("TempSentinel.diskAnalysisRequested")
 }
 
 enum DroneAssets {

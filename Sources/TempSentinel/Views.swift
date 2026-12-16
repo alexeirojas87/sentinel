@@ -18,7 +18,11 @@ struct AgentRootView: View {
                 alarm: model.alarmActive
             )
             if model.expanded {
-                DiagnosisCardView(model: model)
+                if model.showDiskPanel {
+                    DiskPanelView(model: model)
+                } else {
+                    DiagnosisCardView(model: model)
+                }
             }
         }
         .padding(10)
@@ -30,6 +34,9 @@ struct AgentRootView: View {
         .background(Color.clear)
         .onReceive(NotificationCenter.default.publisher(for: .droneTapped)) { _ in
             model.toggleExpanded()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .diskAnalysisRequested)) { _ in
+            model.startDiskAnalysis()
         }
     }
 }

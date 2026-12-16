@@ -130,3 +130,48 @@ int smc_scan_temperature_keys(char *out_keys, int max_keys) {
     }
     return found;
 }
+
+/* ---- Fast disk scanner (du-like, no symlink following) ---- */
+
+#include <dirent.h>
+#include <limits.h>
+#include <stdio.h>
+#include <sys/stat.h>
+#include <sys/stat.h>
+
+static unsigned long long cscan_rec(const char *path, unsigned long long *files, unsigned long long *dirs) {
+    struct stat st;
+    if (lstat(path, &st) != 0) return 0;
+    unsigned long long total = 0;
+    if (st.st_blocks > 0) total = (unsigned long long)st.st_blocks * 512ULL;
+    mode_t type = st.st_mode & S_IFMT;
+    if (type == S_IFDIR) {
+        if (dirs) (*dirs)++;
+        DIR *d = opendir(path);
+        if (!d) return total;
+        struct dirent *e;
+        char buf[PATH_MAX];
+        size_t plen = strlen(path);
+        while ((e = readdir(d)) != NULL) {
+            if (e->d_name[0] == '.' && (e->d_name[1] == 0 || (e->d_name[1] == '.' && e->d_name[2] == 0))) continue;
+            if (plen + 1 + strlen(e->d_name) + 1 >= sizeof(buf)) continue;
+            memcpy(buf, path, plen);
+            buf[plen] = '/';
+            strcpy(buf + plen + 1, e->d_name);
+            total += cscan_rec(buf, files, dirs);
+        }
+        closedir(d);
+    } else if (type == S_IFREG) {
+        if (files) (*files)++;
+    }
+    return total;
+}
+
+unsigned long long cscan_path_alloc(const char *path, unsigned long long *out_files, unsigned long long *out_dirs) {
+    if (!path) return 0;
+    unsigned long long files = 0, dirs = 0;
+    unsigned long long total = cscan_rec(path, &files, &dirs);
+    if (out_files) *out_files += files;
+    if (out_dirs) *out_dirs += dirs;
+    return total;
+}

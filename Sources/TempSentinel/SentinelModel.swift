@@ -19,14 +19,20 @@ final class SentinelModel: ObservableObject {
         didSet { UserDefaults.standard.set(threshold, forKey: "threshold") }
     }
 
+    // Disk analysis state
+    @Published var diskScanning = false
+    @Published var diskReport: DiskAnalysis?
+    @Published var diskProgress = ""
+    @Published var showDiskPanel = false
+
     let hysteresis: Double = 4
     private let reader = SMCReader()
     private var timer: Timer?
     private var ticksSinceDiagnosis = 0
     private var autoExpanded = false
     private var droneMachine = DroneStateMachine()
-    private var droneStateChangedAt = Date.distantPast
-    private let droneMinDwell: TimeInterval = 4.0
+    private var machineDroneState: DroneState = .normal
+    private var diskGeneration = 0
 
     init() {
         let saved = UserDefaults.standard.double(forKey: "threshold")
@@ -46,6 +52,8 @@ final class SentinelModel: ObservableObject {
     }
 
     func tickOnce() {
+        // Compute everything for this tick before publishing, so the numeric
+        // temperature and the animation state always change in the same render.
         refreshTemperature()
         updateAlarmState()
         ticksSinceDiagnosis += 1
@@ -56,9 +64,10 @@ final class SentinelModel: ObservableObject {
         let allProcesses = ProcessSampler.snapshot()
         let peakProcessCPU = allProcesses.first?.cpu ?? 0
         droneMachine.update(loadCPU: peakProcessCPU)
-        applyDroneState(droneMachine.state(alarmActive: alarmActive))
+        machineDroneState = droneMachine.state(alarmActive: alarmActive)
+        syncDroneState()
 
-        if (alarmActive || expanded) && ticksSinceDiagnosis >= 2 {
+        if (alarmActive || expanded) && ticksSinceDiagnosis >= 2 && !diskScanning {
             ticksSinceDiagnosis = 0
             applyDiagnosis(allProcesses: allProcesses)
         }
@@ -108,7 +117,7 @@ final class SentinelModel: ObservableObject {
         expanded.toggle()
         if expanded {
             autoExpanded = false
-            refreshDiagnosis()
+            if !showDiskPanel { refreshDiagnosis() }
         } else {
             autoExpanded = false
         }
@@ -128,23 +137,95 @@ final class SentinelModel: ObservableObject {
         let allProcesses = ProcessSampler.snapshot()
         let peakProcessCPU = allProcesses.first?.cpu ?? 0
         droneMachine.update(loadCPU: peakProcessCPU)
-        applyDroneState(droneMachine.state(alarmActive: alarmActive))
+        machineDroneState = droneMachine.state(alarmActive: alarmActive)
+        syncDroneState()
         applyDiagnosis(allProcesses: allProcesses)
     }
 
-    /// Entering the hot state is immediate; every other visual change waits
-    /// until the current clip has been on screen for `droneMinDwell`, so a
-    /// temperature hovering around the threshold does not make the drone
-    /// flip-flop between clips.
-    private func applyDroneState(_ desired: DroneState) {
-        guard desired != droneState else { return }
-        let now = Date()
-        let elapsed = now.timeIntervalSince(droneStateChangedAt)
-        if desired == .calor || elapsed >= droneMinDwell {
-            droneState = desired
-            droneStateChangedAt = now
+    /// The visual state follows the temperature/load machine, except while a
+    /// disk analysis is running: then the drone stays on the glasses clip until
+    /// the report arrives.
+    private func syncDroneState() {
+        let target: DroneState = diskScanning ? .analisis : machineDroneState
+        if droneState != target {
+            droneState = target
         }
     }
+
+    // MARK: - Disk analysis
+
+    func startDiskAnalysis() {
+        guard !diskScanning else { return }
+        diskGeneration += 1
+        let generation = diskGeneration
+        showDiskPanel = true
+        expanded = true
+        autoExpanded = false
+        diskReport = nil
+        diskScanning = true
+        diskProgress = "Preparando análisis…"
+        actionsLog.removeAll()
+        syncDroneState()
+
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let report = DiskAnalyzer.analyze(homePath: NSHomeDirectory()) { path in
+                Task { @MainActor [weak self] in
+                    guard let self, self.diskGeneration == generation, self.diskScanning else { return }
+                    self.diskProgress = path
+                }
+            }
+            await MainActor.run { [weak self] in
+                guard let self, self.diskGeneration == generation else { return }
+                self.diskScanning = false
+                self.diskProgress = ""
+                if let report {
+                    self.diskReport = report
+                } else {
+                    self.actionsLog.append("No pude analizar el disco.")
+                }
+                self.syncDroneState()
+                if self.showDiskPanel && !self.expanded {
+                    self.expanded = true
+                }
+            }
+        }
+    }
+
+    func closeDiskPanel() {
+        showDiskPanel = false
+    }
+
+    func cleanDisk(_ suggestion: CleanupSuggestion) {
+        guard !busy, !diskScanning else { return }
+        busy = true
+        let target = suggestion
+        Task { [weak self] in
+            let result = await Task.detached(priority: .userInitiated) {
+                DiskCleaner.clean(target)
+            }.value
+            guard let self else { return }
+            self.actionsLog.append(result.message)
+            if self.actionsLog.count > 6 {
+                self.actionsLog.removeFirst(self.actionsLog.count - 6)
+            }
+            if let report = self.diskReport {
+                let remaining = report.cleanupSuggestions.filter { $0.id != target.id }
+                self.diskReport = DiskAnalysis(
+                    volume: report.volume,
+                    homePath: report.homePath,
+                    topEntries: report.topEntries,
+                    cleanupSuggestions: remaining,
+                    scannedBytes: max(0, report.scannedBytes - target.bytes),
+                    fileCount: report.fileCount,
+                    duration: report.duration,
+                    finishedAt: report.finishedAt
+                )
+            }
+            self.busy = false
+        }
+    }
+
+    // MARK: - Process remediation
 
     func perform(_ action: RemediationAction) {
         guard !busy else { return }

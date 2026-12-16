@@ -10,4 +10,9 @@ int smc_scan_temperature_keys(char *out_keys, int max_keys);
 /// Returns 1 on success and stores the value in `*out_value`, 0 otherwise.
 int smc_read_key_float(const char *key4, double *out_value);
 
+/// Recursively sums allocated bytes (st_blocks * 512) of a file or directory,
+/// like `du` without following symlinks and silently skipping unreadable entries.
+/// Optionally accumulates regular-file and directory counts into out params.
+unsigned long long cscan_path_alloc(const char *path, unsigned long long *out_files, unsigned long long *out_dirs);
+
 #endif
