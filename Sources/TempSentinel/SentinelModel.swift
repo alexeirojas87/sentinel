@@ -25,6 +25,8 @@ final class SentinelModel: ObservableObject {
     private var ticksSinceDiagnosis = 0
     private var autoExpanded = false
     private var droneMachine = DroneStateMachine()
+    private var droneStateChangedAt = Date.distantPast
+    private let droneMinDwell: TimeInterval = 4.0
 
     init() {
         let saved = UserDefaults.standard.double(forKey: "threshold")
@@ -53,7 +55,7 @@ final class SentinelModel: ObservableObject {
         let processes = ProcessSampler.sample(limit: 40)
         let peakProcessCPU = processes.first?.cpu ?? 0
         droneMachine.update(loadCPU: peakProcessCPU)
-        droneState = droneMachine.state(alarmActive: alarmActive)
+        applyDroneState(droneMachine.state(alarmActive: alarmActive))
 
         if (alarmActive || expanded) && ticksSinceDiagnosis >= 2 {
             ticksSinceDiagnosis = 0
@@ -123,8 +125,22 @@ final class SentinelModel: ObservableObject {
         let processes = ProcessSampler.sample(limit: 40)
         let peakProcessCPU = processes.first?.cpu ?? 0
         droneMachine.update(loadCPU: peakProcessCPU)
-        droneState = droneMachine.state(alarmActive: alarmActive)
+        applyDroneState(droneMachine.state(alarmActive: alarmActive))
         applyDiagnosis(processes: processes)
+    }
+
+    /// Entering the hot state is immediate; every other visual change waits
+    /// until the current clip has been on screen for `droneMinDwell`, so a
+    /// temperature hovering around the threshold does not make the drone
+    /// flip-flop between clips.
+    private func applyDroneState(_ desired: DroneState) {
+        guard desired != droneState else { return }
+        let now = Date()
+        let elapsed = now.timeIntervalSince(droneStateChangedAt)
+        if desired == .calor || elapsed >= droneMinDwell {
+            droneState = desired
+            droneStateChangedAt = now
+        }
     }
 
     func perform(_ action: RemediationAction) {

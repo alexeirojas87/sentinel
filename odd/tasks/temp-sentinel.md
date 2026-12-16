@@ -55,3 +55,10 @@ L4 (usuario, 2026-12-16): "cuando cambia de animaciones, puede haber delay entre
 - Fix desplazamiento: siempre `seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)` en cada cambio (antes al volver a un player ya usado reanudaba a mitad de loop, con pose/desplazamiento distinto); el pose t=0 queda centrado y alineado.
 - Fix bordes pixelados: `DronAA.cpp` con supersampling 3×3 y salida 480×480 (antes 360 con alfa binario), ProRes 4444 alfa; posters y frames de barra regenerados (crop 404×404 → 72px).
 - T8 — Render AA + RAMS + assets + Coordinator preload/switch. `inline` · ✅ · log: `switched state=carga prerolt=true`, sin crash; 15/15 tests.
+
+L5 (usuario, 2026-12-16): "se sigue desapareciendo cuando cambia de animacion, sobre todo cuando va para rojo y vira"
+
+- Causa: asignar `layer.player = nuevo` en el `AVPlayerLayer` limpia el contenido hasta que el primero frame se decodifica (aunque el player tenga frames por `preroll`); "prerolt=true" no garantiza frame en pantalla. Además el estado rojo↔naranja alternaba cada ~3s con temp cerca de 80.
+- Fix: dos `AVPlayerLayer` apilados (activo + idle). En cada cambio el clip nuevo se prepara invisible en el layer idle (seek 0 + play) y recién cuando `isReadyForDisplay` (KVO) se hace el flip de visibilidad + hide del viejo en un solo `CATransaction` con acciones deshabilitadas; fallback 0.45s. Cancelación correcta si el estado vuelve al que estaba visible.
+- Fix extra: `droneMinDwell` 4s en `SentinelModel` (entrar en calor es inmediato; el resto espera 4s) para no alternar clips por oscilar alrededor del umbral.
+- T9 — Doble layer con handoff + dwell. `inline` · ✅ · log de prueba con carga: `handoff start` → `handoff done reason=readyForDisplay tcs=2` en todos los cambios; 15/15 tests.
