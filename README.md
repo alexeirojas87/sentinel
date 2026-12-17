@@ -34,7 +34,7 @@
 | 🛠 **Arreglos con confirmación** | Matar procesos (SIGTERM → SIGKILL, nunca `WindowServer`, `kernel_task`, daemons de `/System`, ni a sí mismo) y quitar servidores MCP colgados de los configs de Codex/Orca (con backup). |
 | 💾 **Análisis del disco** | Clic derecho → *Analizar el disco…*: el dron se pone **espejuelos** y escanea tu home en paralelo (`260 GB / 2,65 M archivos` en ~50 s). Muestra uso del volumen, carpetas más grandes y **limpieza sugerida** (33,7 GB en esta Mac) con nivel de riesgo. |
 | 🧹 **Limpieza segura** | Cada sugerencia pide confirmación y mueve los hijos a la **Papelera** (`trashItem`, recuperable); solo la Papelera misma se vacía de forma permanente. Reanalizable después. |
-| 📌 **Barra de menús** | El icono de la barra es el mismo dron animado + los grados al lado. Clic = ocultar/mostrar el flotante; clic derecho = menú. |
+| 📌 **Barra de menús** | El icono de la barra es el mismo dron animado + grados + RPM de los fans (`90° · 3.0k rpm`). Clic = ocultar/mostrar el flotante; clic derecho = menú. |
 
 ## 🛸 Estados del dron
 

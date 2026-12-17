@@ -11,6 +11,7 @@ final class MenuBarDrone: NSObject {
     private var timer: Timer?
     private var animating = false
     private var temperatureText = "--°"
+    private var fanText: String?
 
     var onTogglePanel: (() -> Void)?
     var onQuit: (() -> Void)?
@@ -38,6 +39,13 @@ final class MenuBarDrone: NSObject {
     /// Shows the current temperature next to the drone in the menu bar.
     func setTemperature(readingOK: Bool, peak: Double) {
         temperatureText = readingOK ? "\(Int(peak.rounded()))°" : "--°"
+        render()
+    }
+
+    /// Shows the fan speed (compact RPM) next to the temperature in the menu bar.
+    func setFanText(_ text: String?) {
+        guard fanText != text else { return }
+        fanText = text
         render()
     }
 
@@ -93,7 +101,10 @@ final class MenuBarDrone: NSObject {
             image.size = NSSize(width: side, height: side)
             button.image = image
         }
-        button.title = " \(temperatureText)"
+        var title = " \(temperatureText)"
+        if let fanText { title += " · \(fanText)" }
+        button.title = title
+        button.toolTip = "Sentinel — \(temperatureText)" + (fanText.map { " · \($0)" } ?? "") + " · clic para mostrar/ocultar el dron"
     }
 
     @objc private func clicked(_ sender: Any?) {
