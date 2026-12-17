@@ -9,6 +9,11 @@ func runOnce() {
     } else {
         print("No pude leer sensores SMC.")
     }
+    if let fans = FanReader.read() {
+        print(fans.detailText)
+    } else {
+        print("Ventiladores: no disponibles")
+    }
     let all = ProcessSampler.snapshot()
     print("\nTop CPU:")
     for p in all.prefix(8) {

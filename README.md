@@ -27,6 +27,7 @@
 | | |
 |---|---|
 | 🌡 **Temperatura real** | Lee los sensores SMC vía IOKit (AppleSMC) **sin root**. Muestra el hotspot más caliente y alerta al cruzar el umbral (80 °C, ajustable 50–110 °C, con histéresis de 4 °C). |
+| 🌀 **Ventiladores (RPM)** | Lee `FNum`/`F{i}Ac`/`F{i}Mn`/`F{i}Mx` del SMC: RPM actual y % de su máximo. Se muestra compacto en el chip del dron (`64°C · 3.0k rpm · En calma`) y detallado en la tarjeta (`Fans (2): 2986 + 3200 rpm · 40%`). |
 | 🛸 **Dron animado** | Un personaje que flota en tu pantalla (o vive en la barra de menús) con clips ProRes 4444 **con canal alfa**: solo se ve el dron, sin fondo ni recuadro. |
 | 🔥 **Alerta de calor** | Cuando cruza el umbral se abre la tarjeta de diagnóstico con lo que más CPU consume y por qué. |
 | 🧬 **¿Quién lanzó ese proceso?** | Resuelve el árbol de padres (`pid → ppid`) hasta `launchd` y detecta la app `.app` dueña: `Lo generó Orca Agents: pi (PID 59094) ← node ← zsh ← login ← Orca Agents ← launchd`. |
@@ -77,7 +78,7 @@ Requisitos: macOS 14+, Xcode Command Line Tools con Swift 5.10+. Sin dependencia
 ### CLI
 
 ```bash
-swift run Sentinel --once            # temperatura + top CPU + diagnóstico (con orígenes)
+swift run Sentinel --once            # temperatura + fans + top CPU + diagnóstico (con orígenes)
 swift run Sentinel --sensors         # dump de todos los sensores SMC
 swift run Sentinel --disk            # análisis del disco en texto
 swift run Sentinel --check-resources # verifica clips/posters/frames en el bundle

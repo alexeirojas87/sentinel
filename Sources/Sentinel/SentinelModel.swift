@@ -7,6 +7,7 @@ import SentinelCore
 final class SentinelModel: ObservableObject {
     @Published var peakTemp: Double = 0
     @Published var averageTemp: Double = 0
+    @Published var fanStatus: FanStatus?
     @Published var readingOK = false
     @Published var alarmActive = false
     @Published var expanded = false
@@ -98,6 +99,7 @@ final class SentinelModel: ObservableObject {
         } else {
             readingOK = false
         }
+        fanStatus = FanReader.read()
     }
 
     private func updateAlarmState() {

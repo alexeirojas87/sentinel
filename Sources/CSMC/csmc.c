@@ -175,3 +175,24 @@ unsigned long long cscan_path_alloc(const char *path, unsigned long long *out_fi
     if (out_dirs) *out_dirs += dirs;
     return total;
 }
+
+int smc_read_key_u8(const char *key4, unsigned char *out_value) {
+    if (!key4 || strlen(key4) < 4) return 0;
+    io_connect_t conn = smc_connection();
+    if (!conn) return 0;
+    uint32_t key = pack_key(key4);
+    SMCKeyData_keyInfo_t info;
+    if (!read_key_info(key, &info)) return 0;
+    if (info.dataSize != 1) return 0;
+    SMCKeyData_t in, out;
+    memset(&in, 0, sizeof(in));
+    memset(&out, 0, sizeof(out));
+    in.key = key;
+    in.data8 = SMC_CMD_READ_BYTES;
+    in.keyInfo.dataSize = info.dataSize;
+    size_t out_size = sizeof(out);
+    kern_return_t kr = IOConnectCallStructMethod(conn, KERNEL_INDEX_SMC, &in, sizeof(in), &out, &out_size);
+    if (kr != KERN_SUCCESS || out.result != 0) return 0;
+    *out_value = (unsigned char)out.bytes[0];
+    return 1;
+}

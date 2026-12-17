@@ -15,6 +15,7 @@ struct AgentRootView: View {
             DroneView(
                 state: model.droneState,
                 tempText: model.readingOK ? "\(Int(model.peakTemp.rounded()))°C" : "--°C",
+                fanText: model.fanStatus?.compactText,
                 alarm: model.alarmActive
             )
             if model.expanded {
@@ -122,17 +123,26 @@ struct DiagnosisCardView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 6) {
-            Text(headerTitle)
-                .font(.system(size: 13, weight: .semibold))
-            Spacer()
-            Button {
-                model.toggleExpanded()
-            } label: {
-                Image(systemName: "chevron.up")
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .center, spacing: 6) {
+                Text(headerTitle)
+                    .font(.system(size: 13, weight: .semibold))
+                Spacer()
+                Button {
+                    model.toggleExpanded()
+                } label: {
+                    Image(systemName: "chevron.up")
+                }
+                .buttonStyle(.borderless)
+                .help("Cerrar el panel")
             }
-            .buttonStyle(.borderless)
-            .help("Cerrar el panel")
+            if let fans = model.fanStatus {
+                Text(fans.detailText)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .accessibilityLabel(fans.accessibilityText)
+            }
         }
     }
 

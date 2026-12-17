@@ -9,6 +9,7 @@ import SwiftUI
 struct DroneView: View {
     let state: DroneState
     let tempText: String
+    let fanText: String?
     let alarm: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -25,7 +26,7 @@ struct DroneView: View {
             .frame(width: 190, height: 190)
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Dron centinela: \(state.statusText), \(tempText)")
+            .accessibilityLabel("Dron centinela: \(state.statusText), \(chipText)")
             .onTapGesture {
                 NotificationCenter.default.post(name: .droneTapped, object: nil)
             }
@@ -43,7 +44,7 @@ struct DroneView: View {
                 }
             }
 
-            Text("\(tempText) · \(state.statusText)")
+            Text(chipText)
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .padding(.horizontal, 10)
@@ -51,6 +52,13 @@ struct DroneView: View {
                 .background(.ultraThinMaterial, in: Capsule())
                 .foregroundStyle(chipColor)
         }
+    }
+
+    private var chipText: String {
+        var parts = [tempText]
+        if let fanText { parts.append(fanText) }
+        parts.append(state.statusText)
+        return parts.joined(separator: " · ")
     }
 
     private var chipColor: Color {

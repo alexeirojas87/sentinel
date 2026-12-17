@@ -83,3 +83,8 @@ L9 (usuario, 2026-12-16): "esta escaneando el disco y me cambio la imagen para l
 
 - Causa: el escaneo (CPU intensivo) calienta y dispara la alarma térmica durante el scan → `updateAlarmState` armaba `autoExpanded=true` y al bajar la temp hacía `expanded=false`, colapsando la ventana del análisis; además `refreshDiagnosis`/`applyDroneState` volvían el clip al de temperatura.
 - Fix: mientras `showDiskPanel || diskScanning`, la alarma no toca `expanded`/`autoExpanded` ni refresca el diagnóstico; `toggleExpanded` bloquea colapsar durante el scan; `syncDroneState` mantiene `.analisis` mientras `diskScanning` (verificado por log: alarmas on/off durante el scan pero el drone sigue en analisis; recién al `disk analysis done report=true duration=48.0s` vuelve al clip de temperatura y la ventana queda expanded=true).
+
+L10 (usuario, 2026-12-17): "quiero agregar la temperatura de los fanes" (RPM de los ventiladores)
+
+- S12 — Leer ventiladores: CSMC `smc_read_key_u8` ("FNum") + `FanReader` en SentinelCore (`F{i}Ac`, `F{i}Mn`, `F{i}Mx`; `FanStatus` con compactText/detailText/percent). Chip del dron: `64°C · 3.0k rpm · En calma`; cabecera de la tarjeta: `Fans (2): 2986 + 3200 rpm · 40%`; `--once` lo imprime.
+- T12 — FanReader + integración + tests (25 verdes). `inline` · ✅ · real: "Fans (2): 2986 + 3200 rpm · 40%".

@@ -15,4 +15,7 @@ int smc_read_key_float(const char *key4, double *out_value);
 /// Optionally accumulates regular-file and directory counts into out params.
 unsigned long long cscan_path_alloc(const char *path, unsigned long long *out_files, unsigned long long *out_dirs);
 
+/// Reads a 1-byte SMC key (e.g. "FNum" fan count). Returns 1 on success.
+int smc_read_key_u8(const char *key4, unsigned char *out_value);
+
 #endif
